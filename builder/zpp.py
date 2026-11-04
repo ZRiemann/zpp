@@ -7,8 +7,8 @@ from pathlib import Path
 from zeta_forge.build_cli import Product, Project, Request
 from zeta_forge.cmake_builder import CMakeProjectBuilder, CommonBuildArgs, cmake_bool
 from zeta_forge.cmake_engine import CMAKE_ACTIONS, CMakeEngine
+from zeta_forge.cmake_run import CMakeRunTarget
 from zeta_forge.config import load_repo_config
-from zeta_forge.run_targets import discover_run_targets
 
 
 @dataclass(frozen=True)
@@ -306,9 +306,27 @@ def project(script_path: Path) -> Project:
     root = script_path.resolve().parent
     config = load_repo_config(script_path, project_source_defaults={"ZETA_ZPP_SRC_DIR": root})
     examples = {
-        entry.name: entry.cmake_file.relative_to(root).parts[1]
-        for entry in discover_run_targets(root, root / "build" / "Release")
-        if entry.cmake_file.relative_to(root).parts[0] == "examples" and "$" not in entry.name
+        "zpp_core": "core",
+        "folly_examples": "folly",
+        "inspector_cli": "folly",
+        "inspector_svr": "folly",
+        "folly_server": "folly",
+        "example_hpx_basic": "hpx",
+        "zpp_hpx_exec_pipeline": "hpx",
+        "zpp_hpx_exec_scheduler": "hpx",
+        "example_hpx_taskflow": "hpx",
+        "zpp_hpx_basic": "hpx",
+        "publisher_example": "nng",
+        "subscriber_example": "nng",
+        "pub_sub_device_example": "nng",
+        "engine": "nng",
+        "pusher_example": "nng",
+        "puller_example": "nng",
+        "requester_example": "nng",
+        "replier_example": "nng",
+        "pair1_listen_example": "nng",
+        "pair1_dial_example": "nng",
+        "zpp_taskflow": "taskflow",
     }
     libraries = ("zpp", "zpp_nng", "zpp_folly", "zpp_hpx")
     names = (*libraries, *examples)
@@ -350,6 +368,7 @@ def project(script_path: Path) -> Project:
             dict.fromkeys("zpp" if n == "zpp_hpx" else n for n in selected)
         ),
         components={name: tuple(dict.fromkeys(("zpp", name))) for name in libraries},
+        run_targets={name: CMakeRunTarget(name) for name in examples},
     )
     products = tuple(
         Product(

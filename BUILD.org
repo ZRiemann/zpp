@@ -24,3 +24,14 @@ native suite, not fictional per-output coverage. No default run target.
 The NNG installation includes its required core package; it never installs other
 optional integrations. HPX is a header-only interface whose native prerequisite is
 the core library. =check= runs CMake configuration and selected-target compilation.
+
+* Explicit run products
+The 21 native examples are explicitly registered in =builder/zpp.py= with their
+module-selection policy. Adding a public example requires a registration there
+and an =add_run_target()= declaration in its native CMake file. =list= does not
+scan sources or require a build tree. Runtime paths/default arguments/cwd come
+from CMake-generated =.zeta-run= metadata; there is no source-scanning fallback.
+After updating Forge, an already configured tree can refresh metadata without
+compiling using =cmake -S . -B build/Release= (or =build/Debug=). This preserves
+cached options: examples disabled in that tree remain unavailable until selected
+with =build= or =dev=. Libraries remain non-runnable and have no default run.

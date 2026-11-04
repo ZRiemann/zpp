@@ -12,6 +12,17 @@ establish acceptance or deployment status.
 
 * Release History
 
+** v1.3.1 - 2026-11-04T03:18:05Z
+:PROPERTIES:
+:CUSTOM_ID: v1.3.1
+:END:
+*** Changes
+- Register native example run products explicitly and resolve runtime details from CMake-generated metadata.
+- Document example registration and metadata refresh for existing build trees.
+
+*** Verification
+- No tests or builds were run for this commit.
+
 ** v1.3.0 - 2026-10-30T01:34:31Z
 :PROPERTIES:
 :CUSTOM_ID: v1.3.0
