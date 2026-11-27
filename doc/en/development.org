@@ -40,8 +40,7 @@ logging tests also exercise raw RapidJSON alongside the wrapper in one binary.
 Core verification:
 
 #+begin_src sh
-./zbuild.py rebuild --profile debug
-./build/Debug/tests/unit_tests/gtest_tsc
+./zbuild.py test zpp --profile debug
 #+end_src
 
 Optional module verification:

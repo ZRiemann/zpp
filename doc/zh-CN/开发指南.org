@@ -37,8 +37,7 @@ JSON 封装沿用 RapidJSON 默认的 member iterator 配置。不要在单个�
 Core 验证：
 
 #+begin_src sh
-./zbuild.py rebuild --profile debug
-./build/Debug/tests/unit_tests/gtest_tsc
+./zbuild.py test zpp --profile debug
 #+end_src
 
 可选模块验证：

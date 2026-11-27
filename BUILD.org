@@ -11,9 +11,11 @@ logging. Cleanup affects the owning native engineering unit and selected profile
 the plan names affected sibling outputs. Installations, data and shared caches stay intact.
 Host preparation and deployment are separate operations.
 
-Default: =zpp= only. Select =zpp_nng=, =zpp_folly=, =zpp_hpx= or native example
-names explicitly; selection derives native module options. =test= uses the configured
-native suite, not fictional per-output coverage. No default run target.
+Commands that use project defaults select =zpp=, =zpp_nng=, =zpp_folly=, and
+=zpp_hpx=. Install the shared dependencies, NNG, Folly, and HPX through Forge
+before building the default set. Pass target names to select specific libraries
+or examples. =test= uses the configured native suite. =run= and =dev= require an
+explicit runnable target.
 #+begin_src sh
 ./zbuild.py build
 ./zbuild.py build zpp_nng zpp_hpx

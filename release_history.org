@@ -12,6 +12,19 @@ establish acceptance or deployment status.
 
 * Release History
 
+** v1.3.2 - 2026-11-27T07:49:58Z
+:PROPERTIES:
+:CUSTOM_ID: v1.3.2
+:END:
+*** Changes
+- Default to the core, NNG, Folly, and HPX libraries when no build, rebuild, test, or install targets are specified.
+
+*** Compatibility and Upgrade Notes
+- Install the shared dependencies and NNG, Folly, and HPX through Forge before building the default set. Select =zpp= explicitly for core-only workflows.
+
+*** Verification
+- No tests or builds were run for this commit.
+
 ** v1.3.1 - 2026-11-04T03:18:05Z
 :PROPERTIES:
 :CUSTOM_ID: v1.3.1

@@ -31,7 +31,7 @@ cd "$ZETAX_ROOT/zeta_forge"
 ./zbuild.py install deps --profile debug
 
 cd "$ZETAX_ROOT/zpp"
-./zbuild.py rebuild --profile debug
+./zbuild.py rebuild zpp --profile debug
 #+end_src
 
 详见 [[file:./构建指南.org][构建指南]]。

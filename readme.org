@@ -25,10 +25,10 @@ translation in [[file:./doc/zh-CN/release_history.org][doc/zh-CN/release_history
    ./zbuild.py install deps --profile debug
    #+end_src
 
-2. Build zpp:
+2. Build the core library:
    #+begin_src sh
    cd "$ZETAX_ROOT/zpp"
-   ./zbuild.py rebuild --profile debug
+   ./zbuild.py rebuild zpp --profile debug
    #+end_src
 
 3. List or run entries:

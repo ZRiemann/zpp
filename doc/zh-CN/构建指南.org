@@ -7,8 +7,10 @@
 
 ** 当前入口
 
-默认只构建核心库 zpp；扩展库和示例按真实目标名显式选择。
-测试自动配置并构建所选原生工程的正确性测试集合。
+=build=、=rebuild=、=test= 和 =install= 在省略目标时默认选择
+=zpp=、=zpp_nng=、=zpp_folly= 和 =zpp_hpx=。构建默认目标前，需要通过
+Forge 安装共享依赖以及 NNG、Folly 和 HPX。可按目标名选择特定库或示例。
+=test= 会构建并运行所选配置对应的正确性测试集合。
 #+begin_src sh
 ./zbuild.py build zpp_nng zpp_hpx
 ./zbuild.py test zpp_nng --profile debug

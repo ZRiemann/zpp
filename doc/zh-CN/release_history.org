@@ -10,6 +10,19 @@ committer time，通常取根目录 =VERSION= 首次引入该版本的提交时�
 
 * 发布历史
 
+** v1.3.2 - 2026-11-27T07:49:58Z
+:PROPERTIES:
+:CUSTOM_ID: v1.3.2
+:END:
+*** 变更内容
+- =build=、=rebuild=、=test= 和 =install= 省略目标时，默认选择核心库及 NNG、Folly、HPX 扩展库。
+
+*** 兼容性与升级说明
+- 构建默认目标前，通过 Forge 安装共享依赖及 NNG、Folly、HPX。仅操作核心库时，显式指定 =zpp=。
+
+*** 验证说明
+- 本次提交未运行测试或构建。
+
 ** v1.3.1 - 2026-11-04T03:18:05Z
 :PROPERTIES:
 :CUSTOM_ID: v1.3.1

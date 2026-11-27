@@ -379,4 +379,4 @@ def project(script_path: Path) -> Project:
         )
         for name in names
     )
-    return Project("zpp", products, {"cmake": engine}, ("zpp",))
+    return Project("zpp", products, {"cmake": engine}, libraries)
