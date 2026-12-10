@@ -4,8 +4,10 @@
 
 NSB_NNG
 
-/// Multi-endpoint RESPONDENT0 protocol wrapper. NNG validates recv/send
-/// ordering.
+/**
+ * Multi-endpoint RESPONDENT0 protocol wrapper. NNG validates recv/send
+ * ordering.
+ */
 class respondent : private endpoint_protocol {
 public:
   respondent() noexcept;

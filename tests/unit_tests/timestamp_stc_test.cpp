@@ -35,8 +35,10 @@ TEST_F(StopwatchTscTest, StepUpdatesBaseline) {
   z::stopwatch_tsc sw;
   sw.start();
   auto d1 = sw.step_ns();
-  // do a short pause to consume some measurable time (avoid deprecated volatile
-  // usage)
+  /**
+   * do a short pause to consume some measurable time (avoid deprecated volatile
+   * usage)
+   */
   std::this_thread::sleep_for(std::chrono::milliseconds(1));
   auto d2 = sw.step_ns();
   // second step should measure some time (>= 0) and probably differ from first

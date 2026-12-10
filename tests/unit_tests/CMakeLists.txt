@@ -71,6 +71,37 @@ if(TARGET zpp::zpp_nng)
     add_run_target(gtest_nng)
 endif()
 
+if(TARGET zpp::curl)
+    add_executable(zpp_curl_global_smoke curl_global_smoke.cpp)
+    target_link_libraries(zpp_curl_global_smoke PRIVATE zpp::curl)
+    add_test(NAME zpp_curl_global_smoke COMMAND zpp_curl_global_smoke)
+
+    add_executable(zpp_curl_easy_smoke curl_easy_smoke.cpp)
+    target_link_libraries(zpp_curl_easy_smoke PRIVATE zpp::curl)
+    add_test(NAME zpp_curl_easy_smoke COMMAND zpp_curl_easy_smoke
+        "${CMAKE_CURRENT_SOURCE_DIR}/curl_easy_smoke.cpp")
+
+    find_package(Python3 3.7 QUIET COMPONENTS Interpreter)
+    find_program(ZPP_CURL_TEST_OPENSSL NAMES openssl)
+    if(Python3_Interpreter_FOUND AND ZPP_CURL_TEST_OPENSSL)
+        add_executable(zpp_curl_easy_http_smoke curl_easy_http_smoke.cpp)
+        target_link_libraries(zpp_curl_easy_http_smoke PRIVATE zpp::curl)
+        add_test(NAME zpp_curl_easy_http_smoke COMMAND
+            "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/curl_easy_http_fixture.py"
+            $<TARGET_FILE:zpp_curl_easy_http_smoke> "${ZPP_CURL_TEST_OPENSSL}")
+        set_tests_properties(zpp_curl_easy_http_smoke PROPERTIES TIMEOUT 45)
+
+        add_executable(zpp_curl_easy_callbacks_smoke curl_easy_callbacks_smoke.cpp)
+        target_link_libraries(zpp_curl_easy_callbacks_smoke PRIVATE zpp::curl)
+        add_test(NAME zpp_curl_easy_callbacks_smoke COMMAND
+            "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/curl_easy_callbacks_fixture.py"
+            $<TARGET_FILE:zpp_curl_easy_callbacks_smoke> "${ZPP_CURL_TEST_OPENSSL}")
+        set_tests_properties(zpp_curl_easy_callbacks_smoke PROPERTIES TIMEOUT 45)
+    else()
+        message(STATUS "Skipping CURL HTTP smoke test (requires Python 3.7+ and openssl)")
+    endif()
+endif()
+
 if(ZPP_BUILD_FOLLY_MODULE)
     add_executable(gtest_folly
         TestMain.cpp

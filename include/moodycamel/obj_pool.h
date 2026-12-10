@@ -48,9 +48,11 @@ public:
 
   inline bool push(T *obj) {
     static thread_local moodycamel::ProducerToken ptoken(_queue);
-    // don't use `try_enqueue()`, maybe failed!
-    // 并不是预先分配了N的对象，pop N个对线，多线程push 回 N
-    // 个对象是一定能成功的。中间用了hash算法！
+    /**
+     * don't use `try_enqueue()`, maybe failed!
+     * 并不是预先分配了N的对象，pop N个对线，多线程push 回 N
+     * 个对象是一定能成功的。中间用了hash算法！
+     */
     bool ret = _queue.enqueue(ptoken, obj);
     if (!ret) {
       // spd_war("try enqueue failed, delete obj{} size[{}]", fmt::ptr(obj),

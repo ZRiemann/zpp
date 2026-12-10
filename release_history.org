@@ -12,6 +12,21 @@ establish acceptance or deployment status.
 
 * Release History
 
+** v1.4.0 - 2026-12-10T15:40:34Z
+:PROPERTIES:
+:CUSTOM_ID: v1.4.0
+:END:
+*** Changes
+- Add a Forge-backed libcurl module with global and easy-handle ownership, version and transfer information, and a synchronous HTTP adapter.
+- Add build-tree HTTP client and server scaffolding. Default builds include both Web targets, which remain outside the default test and install selections.
+- Add local HTTP and callback smoke-test fixtures, and register =uni_svr= for manual cURL demonstrations.
+
+*** Compatibility and Upgrade Notes
+- Building =zpp_curl= requires libcurl 8.13 or later from the matching Forge dependency profile. Link the Web targets from the same CMake build tree.
+
+*** Verification
+- The staged diff passed the whitespace check. No tests or builds were run for this commit.
+
 ** v1.3.2 - 2026-11-27T07:49:58Z
 :PROPERTIES:
 :CUSTOM_ID: v1.3.2

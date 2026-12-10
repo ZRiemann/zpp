@@ -13,8 +13,10 @@ TEST(AwaiterExamples, ProducerReturnsValue) {
 TEST(AwaiterExamples, ProducerRunHelper) { EXPECT_EQ(producer_run(), 123); }
 
 TEST(AwaiterExamples, AwaiterDelayResume) {
-  // This test verifies that awaiting worker_delay does not deadlock and
-  // completes. We run a coroutine that co_awaits worker_delay and sets a flag.
+  /**
+   * This test verifies that awaiting worker_delay does not deadlock and
+   * completes. We run a coroutine that co_awaits worker_delay and sets a flag.
+   */
 
   bool done = false;
 

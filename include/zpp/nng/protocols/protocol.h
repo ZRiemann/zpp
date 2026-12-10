@@ -28,8 +28,10 @@ public:
   /// Starts listeners first and dialers second.
   z::err_t start();
 
-  /// Stops the socket and discards all endpoint configuration.
-  /// @warning Every context opened from this protocol must be closed first.
+  /**
+   * Stops the socket and discards all endpoint configuration.
+   * @warning Every context opened from this protocol must be closed first.
+   */
   void stop();
 
   /// Returns the configured endpoints.

@@ -140,8 +140,10 @@ struct awaiter_task {
   }
 };
 
-// Free-function operator co_await so `co_await task<...>` works without a
-// member awaiter on `task`.
+/**
+ * Free-function operator co_await so `co_await task<...>` works without a
+ * member awaiter on `task`.
+ */
 template <typename ResultType, typename AwaiterInit = std::suspend_never,
           typename AwaiterFinal = std::suspend_always>
 awaiter_task<ResultType, AwaiterInit, AwaiterFinal>

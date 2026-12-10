@@ -10,18 +10,20 @@
 
 namespace z {
 
-/// Coordinates admission and draining of concurrent activities.
-///
-/// lifecycle is a generic synchronization primitive. It does not own threads,
-/// tasks, queues, sockets, runtimes, or business resources. Callers acquire a
-/// guard before starting work that must complete before the protected resource
-/// can be stopped. Shutdown first quiesces admission, then waits for all guards
-/// to be released, stops the protected resource, and finally marks the
-/// lifecycle stopped.
-///
-/// @warning The lifecycle object must outlive every guard acquired from it.
-/// @warning Destruction requires the lifecycle to be stopped with no active
-/// guards.
+/**
+ * Coordinates admission and draining of concurrent activities.
+ *
+ * lifecycle is a generic synchronization primitive. It does not own threads,
+ * tasks, queues, sockets, runtimes, or business resources. Callers acquire a
+ * guard before starting work that must complete before the protected resource
+ * can be stopped. Shutdown first quiesces admission, then waits for all guards
+ * to be released, stops the protected resource, and finally marks the
+ * lifecycle stopped.
+ *
+ * @warning The lifecycle object must outlive every guard acquired from it.
+ * @warning Destruction requires the lifecycle to be stopped with no active
+ * guards.
+ */
 class lifecycle {
 public:
   /// Logical admission state of the protected object or service.
@@ -92,8 +94,10 @@ public:
   lifecycle(lifecycle &&) = delete;
   lifecycle &operator=(lifecycle &&) = delete;
 
-  /// Starts admission for a stopped lifecycle.
-  /// @return true when the lifecycle changed to running; false otherwise.
+  /**
+   * Starts admission for a stopped lifecycle.
+   * @return true when the lifecycle changed to running; false otherwise.
+   */
   bool start() noexcept {
     control_type expected = encode(state::stopped, 0);
     return control_.compare_exchange_strong(
@@ -101,8 +105,10 @@ public:
         std::memory_order_acquire);
   }
 
-  /// Attempts to admit one activity.
-  /// @return A valid guard while running; an empty guard otherwise.
+  /**
+   * Attempts to admit one activity.
+   * @return A valid guard while running; an empty guard otherwise.
+   */
   [[nodiscard]] guard try_acquire() noexcept {
     control_type current = control_.load(std::memory_order_acquire);
     for (;;) {
@@ -124,9 +130,11 @@ public:
     }
   }
 
-  /// Stops admitting new activities while allowing admitted work to drain.
-  ///
-  /// The operation is idempotent. Calling it while stopped is a no-op.
+  /**
+   * Stops admitting new activities while allowing admitted work to drain.
+   *
+   * The operation is idempotent. Calling it while stopped is a no-op.
+   */
   void quiesce() noexcept {
     control_type current = control_.load(std::memory_order_acquire);
     for (;;) {
@@ -148,16 +156,20 @@ public:
     }
   }
 
-  /// Waits until admission is closed and all admitted activities are released.
-  /// @pre quiesce() has been called, or the lifecycle is already stopped.
+  /**
+   * Waits until admission is closed and all admitted activities are released.
+   * @pre quiesce() has been called, or the lifecycle is already stopped.
+   */
   void wait_drained() {
     std::unique_lock lock{wait_mutex_};
     wait_cv_.wait(lock, [this] { return drained(); });
   }
 
-  /// Waits for the lifecycle to drain for at most the requested duration.
-  /// @param timeout Maximum duration to wait.
-  /// @return true when drained before the timeout; false otherwise.
+  /**
+   * Waits for the lifecycle to drain for at most the requested duration.
+   * @param timeout Maximum duration to wait.
+   * @return true when drained before the timeout; false otherwise.
+   */
   template <class Rep, class Period>
   bool wait_drained_for(
       const std::chrono::duration<Rep, Period> &timeout) {
@@ -165,13 +177,15 @@ public:
     return wait_cv_.wait_for(lock, timeout, [this] { return drained(); });
   }
 
-  /// Marks a drained lifecycle stopped.
-  ///
-  /// This operation never waits. Call quiesce() and wait_drained() before
-  /// stopping any protected resource, then call stop() after that resource is
-  /// no longer active.
-  /// @return true when stopped or already stopped; false if still running or
-  /// activities remain.
+  /**
+   * Marks a drained lifecycle stopped.
+   *
+   * This operation never waits. Call quiesce() and wait_drained() before
+   * stopping any protected resource, then call stop() after that resource is
+   * no longer active.
+   * @return true when stopped or already stopped; false if still running or
+   * activities remain.
+   */
   bool stop() noexcept {
     control_type current = control_.load(std::memory_order_acquire);
     for (;;) {

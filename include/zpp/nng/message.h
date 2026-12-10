@@ -5,8 +5,10 @@
 #include "util.h"
 
 NSB_NNG
-/// RAII owner for an NNG message with explicit duplication and movable
-/// ownership.
+/**
+ * RAII owner for an NNG message with explicit duplication and movable
+ * ownership.
+ */
 class message {
 public:
 #pragma region Constructors and Destructor

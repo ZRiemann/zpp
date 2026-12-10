@@ -18,12 +18,14 @@ void z::test_system() {
   auto fs_avail = z::sys::fs_available(".");
   spd_inf("current fs available: {} bytes", fs_avail);
 
-  // test walk_tree
-  // build test tree first:
-  // ./aaa/bbb/ccc.txt
-  // ./aaa/ddd.txt
-  // ./aaa/eee/fff/ggg.txt
-  // ./hhh/
+  /**
+   * test walk_tree
+   * build test tree first:
+   * ./aaa/bbb/ccc.txt
+   * ./aaa/ddd.txt
+   * ./aaa/eee/fff/ggg.txt
+   * ./hhh/
+   */
   z::sys::walk_tree("./aaa");
   z::sys::walk_tree("./hhh");
 

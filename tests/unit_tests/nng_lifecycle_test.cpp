@@ -92,8 +92,10 @@ public:
   }
 
 protected:
-  /// Defers an admitted reply to another thread while retaining the context
-  /// only as a non-owning borrow protected by lifecycle::guard.
+  /**
+   * Defers an admitted reply to another thread while retaining the context
+   * only as a non-owning borrow protected by lifecycle::guard.
+   */
   void on_receive(z::nng::aio_ctx &ctx, nng_err result) noexcept override {
     if (result != NNG_OK) {
       ctx.recv();

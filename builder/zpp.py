@@ -19,6 +19,8 @@ class ZppBuildArgs(CommonBuildArgs):
     build_hpx_module: bool
     build_folly_module: bool
     build_nng_module: bool
+    build_http_module: bool
+    build_curl_module: bool
     build_taskflow_module: bool
 
 
@@ -175,6 +177,14 @@ class ZppBuilder(CMakeProjectBuilder):
                 "$ZETAX_ROOT/zeta_forge/zbuild.py install deps --profile "
                 f"{self.args.build_type.lower()}"
             )
+        if self.typed_args.build_curl_module and not (
+            self.zeta_deps_cmake_dir / "CURLConfig.cmake"
+        ).is_file():
+            raise RuntimeError(
+                f"Forge CURL package config not found in {self.zeta_deps_cmake_dir}\n"
+                "Install it with: $ZETAX_ROOT/zeta_forge/zbuild.py install deps --profile "
+                f"{self.args.build_type.lower()}"
+            )
         if self.typed_args.build_taskflow_module and not self.taskflow_source_dir.is_dir():
             raise RuntimeError(
                 f"Taskflow source directory not found: {self.taskflow_source_dir}\n"
@@ -273,6 +283,8 @@ class ZppBuilder(CMakeProjectBuilder):
             f"-DZETA_DEPS_CMAKE_DIR={self.zeta_deps_cmake_dir}",
             f"-DZPP_BUILD_FOLLY_MODULE={cmake_bool(self.typed_args.build_folly_module)}",
             f"-DZPP_BUILD_NNG_MODULE={cmake_bool(self.typed_args.build_nng_module)}",
+            f"-DZPP_BUILD_HTTP_MODULE={cmake_bool(self.typed_args.build_http_module)}",
+            f"-DZPP_BUILD_CURL_MODULE={cmake_bool(self.typed_args.build_curl_module)}",
             f"-DZPP_BUILD_TASKFLOW_MODULE={cmake_bool(self.typed_args.build_taskflow_module)}",
             f"-DZPP_BUILD_HPX_MODULE={cmake_bool(self.typed_args.build_hpx_module)}",
             f"-DZPP_BUILD_TESTS={cmake_bool(self.typed_args.build_tests)}",
@@ -285,6 +297,8 @@ class ZppBuilder(CMakeProjectBuilder):
                     f"-Dfolly_DIR={self.folly_cmake_dir}",
                 ]
             )
+        if self.typed_args.build_curl_module:
+            command.append(f"-DCURL_DIR={self.zeta_deps_cmake_dir}")
         if self.typed_args.build_taskflow_module:
             command.append(f"-DTASKFLOW_ROOT={self.taskflow_source_dir}")
         if self.typed_args.build_hpx_module:
@@ -329,10 +343,13 @@ def project(script_path: Path) -> Project:
         "zpp_taskflow": "taskflow",
     }
     libraries = ("zpp", "zpp_nng", "zpp_folly", "zpp_hpx")
-    names = (*libraries, *examples)
+    web_libraries = ("zpp_http", "zpp_curl")
+    optional_libraries = (*libraries[1:], *web_libraries)
+    default_targets = (*libraries, *web_libraries)
+    runnable_targets = (*examples, "uni_svr")
 
     def enabled(selected: tuple[str, ...]) -> set[str]:
-        return {name.removeprefix("zpp_") for name in selected if name in libraries[1:]} | {
+        return {name.removeprefix("zpp_") for name in selected if name in optional_libraries} | {
             examples[name] for name in selected if name in examples
         }
 
@@ -340,12 +357,14 @@ def project(script_path: Path) -> Project:
         modules = enabled(selected)
         args = ZppBuildArgs(
             request.cmake_profile,
-            build_tests=request.action == "test",
+            build_tests=request.action == "test" or "uni_svr" in selected,
             build_examples=any(name in examples for name in selected),
             build_hpx_examples=any(examples.get(name) == "hpx" for name in selected),
             build_hpx_module="hpx" in modules,
             build_folly_module="folly" in modules,
             build_nng_module="nng" in modules,
+            build_http_module=bool(modules & {"http", "curl"}),
+            build_curl_module="curl" in modules,
             build_taskflow_module="taskflow" in modules or "example_hpx_taskflow" in selected,
         )
         return ZppBuilder(script_path=script_path, repo_config=config, args=args)
@@ -359,17 +378,6 @@ def project(script_path: Path) -> Project:
             *(("gtest_hpx_exec", "gtest_hpx_exec_runtime") if "hpx" in modules else ()),
         )
 
-    engine = CMakeEngine(
-        root,
-        factory,
-        names,
-        test_targets=tests,
-        native_targets=lambda selected: tuple(
-            dict.fromkeys("zpp" if n == "zpp_hpx" else n for n in selected)
-        ),
-        components={name: tuple(dict.fromkeys(("zpp", name))) for name in libraries},
-        run_targets={name: CMakeRunTarget(name) for name in examples},
-    )
     products = tuple(
         Product(
             name,
@@ -377,6 +385,38 @@ def project(script_path: Path) -> Project:
             "Library" if name in libraries else "Example",
             (*CMAKE_ACTIONS, *(("install",) if name in libraries else ("run", "dev"))),
         )
-        for name in names
+        for name in (*libraries, *examples)
+    ) + tuple(
+        Product(
+            name,
+            "cmake",
+            "Library",
+            tuple(action for action in CMAKE_ACTIONS if action != "test"),
+        )
+        for name in web_libraries
+    ) + (
+        Product(
+            "uni_svr",
+            "cmake",
+            "Manual test",
+            tuple(action for action in (*CMAKE_ACTIONS, "run", "dev") if action != "test"),
+        ),
     )
-    return Project("zpp", products, {"cmake": engine}, libraries)
+    engine = CMakeEngine(
+        root,
+        factory,
+        tuple(product.name for product in products),
+        test_targets=tests,
+        native_targets=lambda selected: tuple(
+            dict.fromkeys("zpp" if n == "zpp_hpx" else n for n in selected)
+        ),
+        components={name: tuple(dict.fromkeys(("zpp", name))) for name in libraries},
+        run_targets={name: CMakeRunTarget(name) for name in runnable_targets},
+    )
+    return Project(
+        "zpp",
+        products,
+        {"cmake": engine},
+        default_targets,
+        action_defaults={"test": libraries, "install": libraries},
+    )

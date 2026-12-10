@@ -73,10 +73,12 @@ err_t thrp_svr::run() {
   for (size_t i = 0; i < _scheduler.thr_num_; ++i) {
     p_thrs.emplace_back(std::jthread([this, i](std::stop_token token) {
       std::vector<tbef *> tasks;
-      // 可能多线程操作stopwatch,
-      // 导致计时结果不准确。避免这种使用方式；所有类型的lock都有这问题。
-      // time[258,797,830,318,818][epoc:18,446,744,073,709,551,360
-      // now:1,764,209,058,480,855,440] done. Q/S:38
+      /**
+       * 可能多线程操作stopwatch,
+       * 导致计时结果不准确。避免这种使用方式；所有类型的lock都有这问题。
+       * time[258,797,830,318,818][epoc:18,446,744,073,709,551,360
+       * now:1,764,209,058,480,855,440] done. Q/S:38
+       */
       stopwatch_tsc stopwatch;
       for (size_t j = 0; j < static_cast<size_t>(_task_num); ++j) {
         tasks.push_back(new tbef(stopwatch, i, j, _task_num - 1));
@@ -100,17 +102,17 @@ err_t thrp_svr::run() {
 #elif defined USE_THREAD_POOL_FIFO
   // 启动对等的过个线程推送
   //_scheduler.dispatch(nullptr); // 单线程推送有瓶颈
-  /*
-  18 22:22:12.628522 2173591 I thr_pool[2] notifys[1] timeouts[1]
-  tasks[100,000,000] Q/S[17,164,000]      thread_pool.h:53 18 22:22:12.731442
-  2173590 I thr_pool[1] notifys[2] timeouts[1] tasks[100,000,000]
-  Q/S[16,866,000]      thread_pool.h:53 18 22:22:13.555043 2173586 I on_timer...
-  thrp_svr.cpp:140 18 22:22:13.555046 2173586 I timer...   thrp_svr.cpp:150 18
-  22:22:13.558174 2173589 I thr_pool[0] notifys[3] timeouts[1]
-  tasks[100,000,000] Q/S[14,801,000]      thread_pool.h:53 18 22:22:13.628678
-  2173591 I thr_pool[2] notifys[1] timeouts[2] tasks[100,000,000]
-  Q/S[17,161,000]      thread_pool.h:53
-  */
+  /**
+   * 18 22:22:12.628522 2173591 I thr_pool[2] notifys[1] timeouts[1]
+   * tasks[100,000,000] Q/S[17,164,000]      thread_pool.h:53 18 22:22:12.731442
+   * 2173590 I thr_pool[1] notifys[2] timeouts[1] tasks[100,000,000]
+   * Q/S[16,866,000]      thread_pool.h:53 18 22:22:13.555043 2173586 I on_timer...
+   * thrp_svr.cpp:140 18 22:22:13.555046 2173586 I timer...   thrp_svr.cpp:150 18
+   * 22:22:13.558174 2173589 I thr_pool[0] notifys[3] timeouts[1]
+   * tasks[100,000,000] Q/S[14,801,000]      thread_pool.h:53 18 22:22:13.628678
+   * 2173591 I thr_pool[2] notifys[1] timeouts[2] tasks[100,000,000]
+   * Q/S[17,161,000]      thread_pool.h:53
+   */
   std::vector<std::jthread> p_thrs;
   for (size_t i = 0; i < _scheduler.thr_num_; ++i) {
     p_thrs.emplace_back(std::jthread([this, i](std::stop_token token) {
@@ -157,7 +159,8 @@ err_t thrp_svr::run() {
   spd_inf("using ConcurrentQueue<T> NON-BLOCK");
 #endif
 
-  /* 为避免new/delete带来的开销，使用obj_pool预分配内存
+  /**
+   * 为避免new/delete带来的开销，使用obj_pool预分配内存
    * 减少测量队列的吞吐量的外部干扰，实际情况需要考虑对象回收
    */
   for (; i < MAX_COUNT; ++i) {

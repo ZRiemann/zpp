@@ -285,8 +285,10 @@ struct stat_record {
   std::string string_value;
 };
 
-/// Best-effort socket statistics. Protocol counters are cumulative events;
-/// socket traffic is distinct from pipe traffic and does not confirm delivery.
+/**
+ * Best-effort socket statistics. Protocol counters are cumulative events;
+ * socket traffic is distinct from pipe traffic and does not confirm delivery.
+ */
 struct socket_stats_summary {
   /// Socket identifier.
   std::optional<std::uint64_t> id;
@@ -470,8 +472,10 @@ inline endpoint_stats_summary summarize_listener(stat_view listener_scope) {
   return summary;
 }
 
-/// Builds a best-effort listener statistics summary from a snapshot and
-/// listener.
+/**
+ * Builds a best-effort listener statistics summary from a snapshot and
+ * listener.
+ */
 inline endpoint_stats_summary summarize_listener(const stats_snapshot &snapshot,
                                                  nng_listener listener) {
   return summarize_listener(snapshot.find_listener(listener));
@@ -625,11 +629,13 @@ inline std::string format_stats_tree(stat_view root) {
   return out.str();
 }
 
-/// Calculates counter deltas between two flattened statistic snapshots.
-///
-/// Counters that appear only in the current snapshot are returned with their
-/// current value, which is useful when a new socket or pipe appears between
-/// snapshots.
+/**
+ * Calculates counter deltas between two flattened statistic snapshots.
+ *
+ * Counters that appear only in the current snapshot are returned with their
+ * current value, which is useful when a new socket or pipe appears between
+ * snapshots.
+ */
 inline std::vector<stat_record>
 counter_delta(const std::vector<stat_record> &previous,
               const std::vector<stat_record> &current) {

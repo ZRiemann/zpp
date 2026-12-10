@@ -68,9 +68,11 @@ public:
 #pragma endregion
 
 #pragma region Helpers
-  /// Returns a printable local or remote address for this pipe.
-  /// @param peer When true, returns the remote address; otherwise returns the
-  /// local address.
+  /**
+   * Returns a printable local or remote address for this pipe.
+   * @param peer When true, returns the remote address; otherwise returns the
+   * local address.
+   */
   std::string get_address(bool peer) const;
 #pragma endregion
 

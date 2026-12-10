@@ -55,10 +55,12 @@ private:
     if (num == 0)
       return -1;
 #if defined(__GNUC__) || defined(__clang__)
-    // GCC 或 Clang 编译器
-    // if
-    // constexpr是C++17引入的特性，它在编译时进行条件判断，在运行时没有任何条件判断开销
-    // 编译器会根据条件只生成满足条件的代码分支，不满足条件的分支根本不会被编译
+    /**
+     * GCC 或 Clang 编译器
+     * if
+     * constexpr是C++17引入的特性，它在编译时进行条件判断，在运行时没有任何条件判断开销
+     * 编译器会根据条件只生成满足条件的代码分支，不满足条件的分支根本不会被编译
+     */
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
       return 31 - __builtin_clz(static_cast<unsigned int>(num));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {
@@ -108,8 +110,10 @@ private:
     if (num == 0)
       return -1;
 #if defined(__GNUC__) || defined(__clang__)
-    // 查找最低位的1（LSB - Least Significant Bit）
-    //  ctz: "Count Trailing Zeros"（计数尾随零）
+    /**
+     * 查找最低位的1（LSB - Least Significant Bit）
+     *  ctz: "Count Trailing Zeros"（计数尾随零）
+     */
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
       return __builtin_ctz(static_cast<unsigned int>(num));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {
@@ -280,10 +284,12 @@ private:
     if (num == 0)
       return -1;
 #if defined(__GNUC__) || defined(__clang__)
-    // GCC 或 Clang 编译器
-    // if
-    // constexpr是C++17引入的特性，它在编译时进行条件判断，在运行时没有任何条件判断开销
-    // 编译器会根据条件只生成满足条件的代码分支，不满足条件的分支根本不会被编译
+    /**
+     * GCC 或 Clang 编译器
+     * if
+     * constexpr是C++17引入的特性，它在编译时进行条件判断，在运行时没有任何条件判断开销
+     * 编译器会根据条件只生成满足条件的代码分支，不满足条件的分支根本不会被编译
+     */
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
       return 31 - __builtin_clz(static_cast<unsigned int>(num));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {
@@ -333,8 +339,10 @@ private:
     if (num == 0)
       return -1;
 #if defined(__GNUC__) || defined(__clang__)
-    // 查找最低位的1（LSB - Least Significant Bit）
-    //  ctz: "Count Trailing Zeros"（计数尾随零）
+    /**
+     * 查找最低位的1（LSB - Least Significant Bit）
+     *  ctz: "Count Trailing Zeros"（计数尾随零）
+     */
     if constexpr (sizeof(T) <= sizeof(unsigned int)) {
       return __builtin_ctz(static_cast<unsigned int>(num));
     } else if constexpr (sizeof(T) <= sizeof(unsigned long)) {

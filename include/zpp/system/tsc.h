@@ -90,9 +90,11 @@ inline tsc_t tsc_now_s() noexcept {
  * @return Duration in nanoseconds (rounded), or 0 when frequency is unknown.
  */
 inline duration_t tsc_to_ns(tsc_t cycles) noexcept {
-  // Fast path: if we have a cached nanoseconds-per-cycle factor, use a
-  // single multiply (hot path). Otherwise fall back to division-based
-  // computation using the reported frequency.
+  /**
+   * Fast path: if we have a cached nanoseconds-per-cycle factor, use a
+   * single multiply (hot path). Otherwise fall back to division-based
+   * computation using the reported frequency.
+   */
   const double ns_per_cycle = get_tsc_ns_per();
   if (ns_per_cycle > 0.0) {
     const long double nanos = static_cast<long double>(cycles) *

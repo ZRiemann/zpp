@@ -120,8 +120,10 @@ void zpp_nng_logger(nng_log_level level, nng_log_facility facility,
     return;
   }
 
-  // spdlog treats line 0 as an empty source location, so use a synthetic
-  // line 1.
+  /**
+   * spdlog treats line 0 as an empty source location, so use a synthetic
+   * line 1.
+   */
   if (decision.suppressed_count > 0) {
     nng2log(spdlog::source_loc{"nng-runtime", 1, "nng_logger"},
             map_nng_level_to_spd_level(level), cmp_runtime, act_logger,

@@ -198,14 +198,20 @@ public:
   /// Enables or disables NNG pipe event notifications for this socket.
   int pipe_notify(bool enable = true);
 
-  /// Handles a pipe before it is added to the socket; the reference is valid
-  /// only during the callback.
+  /**
+   * Handles a pipe before it is added to the socket; the reference is valid
+   * only during the callback.
+   */
   virtual void on_pipe_add_pre(pipe &pipe);
-  /// Handles a pipe after it is added to the socket; the reference is valid
-  /// only during the callback.
+  /**
+   * Handles a pipe after it is added to the socket; the reference is valid
+   * only during the callback.
+   */
   virtual void on_pipe_add_post(pipe &pipe);
-  /// Handles a pipe after it is removed from the socket; the reference is valid
-  /// only during the callback.
+  /**
+   * Handles a pipe after it is removed from the socket; the reference is valid
+   * only during the callback.
+   */
   virtual void on_pipe_remove_post(pipe &pipe);
 #pragma endregion
 

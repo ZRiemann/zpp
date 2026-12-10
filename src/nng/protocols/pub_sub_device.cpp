@@ -215,8 +215,10 @@ void pub_sub_device::stop() {
     aio_.wait();
     aio_.close();
   }
-  // After the AIO and its callback finish, device-owned sockets have been
-  // closed. Startup failures leave the sockets with this object instead.
+  /**
+   * After the AIO and its callback finish, device-owned sockets have been
+   * closed. Startup failures leave the sockets with this object instead.
+   */
   const auto was_closed = [](const socket &owner) {
     if (!owner.valid()) {
       return false;

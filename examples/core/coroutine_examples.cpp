@@ -21,10 +21,12 @@ struct SleepFor {
       spd_inf("thread sleep for {} ms", d.count());
       std::this_thread::sleep_for(d);
       spd_inf("thread wakeup {} ms", d.count());
-      // 注意与风险
-      // 不能并发地由多个线程同时对同一 handle 调用 resume()（需要同步）。
-      // 而应 post 一个任务到那个线程的队列/事件循环，由目标线程执行
-      // h.resume()。
+      /**
+       * 注意与风险
+       * 不能并发地由多个线程同时对同一 handle 调用 resume()（需要同步）。
+       * 而应 post 一个任务到那个线程的队列/事件循环，由目标线程执行
+       * h.resume()。
+       */
       h.resume(); // 恢复协程执行
     }).detach();
   }

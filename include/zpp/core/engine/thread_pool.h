@@ -65,8 +65,10 @@ public:
         auto &que = *scheduler.ctxs_[i].que;
         auto &mtx = scheduler.ctxs_[i].mtx;
         auto &cv = scheduler.ctxs_[i].cv;
-        // ret true: que.not_empty() may be notify maby timeout; false: timeout
-        // and que is empty!
+        /**
+         * ret true: que.not_empty() may be notify maby timeout; false: timeout
+         * and que is empty!
+         */
         // bool ret{false}; // ret = cv.wait_for(...)
         uint64_t idel_bit;
         scheduler.idels_.make_lsb_bit(i, idel_bit);

@@ -31,8 +31,10 @@ inline constexpr uint64_t pack_mission_info(const mission_info &mi) noexcept {
          (static_cast<uint64_t>(mi.steps) << 8) | static_cast<uint64_t>(mi.tid);
 }
 
-// Efficient one-shot unpack: returns all fields in a POD struct. This inlines
-// to exactly the same shifts/masks as calling the individual accessors.
+/**
+ * Efficient one-shot unpack: returns all fields in a POD struct. This inlines
+ * to exactly the same shifts/masks as calling the individual accessors.
+ */
 [[nodiscard]] inline mission_info
 unpack_mission_info(const uint64_t info) noexcept {
   return mission_info{static_cast<uint8_t>(info & 0xFFu),

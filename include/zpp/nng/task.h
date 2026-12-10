@@ -169,8 +169,10 @@ public:
   /// Acquires one reusable task from the pool.
   inline bool acquire(task_type *&task) noexcept { return free_.pop(task); }
 
-  /// Returns one task to the pool after its callback completes or dispatch
-  /// fails.
+  /**
+   * Returns one task to the pool after its callback completes or dispatch
+   * fails.
+   */
   inline bool release(task_type *task) noexcept { return free_.push(task); }
 
   /// Stops every task AIO and rejects future dispatches.

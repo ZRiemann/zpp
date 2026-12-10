@@ -65,9 +65,11 @@ protected:
     // Apply the formatter (pattern) to the message
     spdlog::sinks::base_sink<Mutex>::formatter_->format(msg, formatted);
 
-    // Convert to string and send to HPX distributed stream.
-    // usage of hpx::cout requires the HPX runtime to be active.
-    // fmt::to_string copies the buffer to a std::string.
+    /**
+     * Convert to string and send to HPX distributed stream.
+     * usage of hpx::cout requires the HPX runtime to be active.
+     * fmt::to_string copies the buffer to a std::string.
+     */
     ::hpx::cout << fmt::to_string(formatted) << std::flush;
   }
 

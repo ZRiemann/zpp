@@ -91,12 +91,14 @@ public:
                                 uint32_t num_pending);
 
 private:
-  /// @brief Name of the shared memory segment backing this server.
-  ///
-  /// Stored after a successful init() so that fini() can remove the
-  /// segment on graceful shutdown. This allows clients to distinguish
-  /// between a clean exit (segment removed) and a crash (segment left
-  /// behind with the last snapshot).
+  /**
+   * @brief Name of the shared memory segment backing this server.
+   *
+   * Stored after a successful init() so that fini() can remove the
+   * segment on graceful shutdown. This allows clients to distinguish
+   * between a clean exit (segment removed) and a crash (segment left
+   * behind with the last snapshot).
+   */
   std::string shm_name_{};
 
   ServiceStats *writable_{nullptr};

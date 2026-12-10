@@ -57,8 +57,10 @@ public:
       : executor_(executor), taskflow_(taskflow), capacity_(capacity) {}
 
   virtual ~pipeline_driver() {
-    // Ensure to wait_done() in user code before destruction if threads are
-    // active
+    /**
+     * Ensure to wait_done() in user code before destruction if threads are
+     * active
+     */
   }
 
   /**
@@ -78,10 +80,12 @@ public:
       }
       queue_.enqueue(std::forward<U>(item));
 
-      // Lock-Free Wakeup Logic:
-      // Only the thread that successfully transitions state from FALSE to TRUE
-      // is responsible for scheduling the pipeline.
-      // Uses seq_cst to ensure visibility relative to enqueue.
+      /**
+       * Lock-Free Wakeup Logic:
+       * Only the thread that successfully transitions state from FALSE to TRUE
+       * is responsible for scheduling the pipeline.
+       * Uses seq_cst to ensure visibility relative to enqueue.
+       */
       bool expected = false;
       // strong CAS to avoid spurious start failures
       if (is_running_.compare_exchange_strong(expected, true)) {
@@ -186,37 +190,47 @@ private:
   void schedule() {
     // Rescheduling logic called from Taskflow callback
     if constexpr (is_moodycamel_queue<Queue>::value) {
-      // Lock-Free Shutdown Logic:
-      // 1. Check if queue is likely empty to avoid expensive atomic ops if not
-      // needed.
+      /**
+       * Lock-Free Shutdown Logic:
+       * 1. Check if queue is likely empty to avoid expensive atomic ops if not
+       * needed.
+       */
       if (queue_.size_approx() == 0) {
-        // 2. Set running to false tentatively.
-        // We must effectively ensure that no items were pushed *before* we set
-        // running=false. But producers set running=true *after* pushing. Race:
-        // P: Push Item -> CAS(F->T) [fail, currently running]
-        // C: Check Empty (True) -> Store(F) -> Return
-        // Result: Item sits in queue, consumer stopped. Processor Halted.
+        /**
+         * 2. Set running to false tentatively.
+         * We must effectively ensure that no items were pushed *before* we set
+         * running=false. But producers set running=true *after* pushing. Race:
+         * P: Push Item -> CAS(F->T) [fail, currently running]
+         * C: Check Empty (True) -> Store(F) -> Return
+         * Result: Item sits in queue, consumer stopped. Processor Halted.
+         */
 
         // Correct Lock-Free Protocol (Consumer Side):
 
         // Step A: Tentatively assert we are stopping.
         is_running_.store(false, std::memory_order_seq_cst);
 
-        // Step B: Double check the queue AFTER declaring stop.
-        // If queue is NOT empty, we must restart ourselves.
-        // Because if a producer pushed right before Step A, they saw
-        // Running=True and did nothing. We are now responsible for that item.
+        /**
+         * Step B: Double check the queue AFTER declaring stop.
+         * If queue is NOT empty, we must restart ourselves.
+         * Because if a producer pushed right before Step A, they saw
+         * Running=True and did nothing. We are now responsible for that item.
+         */
 
-        // Note: size_approx is not strictly linearizable, but for robust
-        // awakening, we rely on the fact that if producer pushed, it's visible.
-        // A safer check is to try one last dequeue? No, we are in schedule()
-        // which is outside the pipeline loop. We just need to trigger the graph
-        // again if not empty.
+        /**
+         * Note: size_approx is not strictly linearizable, but for robust
+         * awakening, we rely on the fact that if producer pushed, it's visible.
+         * A safer check is to try one last dequeue? No, we are in schedule()
+         * which is outside the pipeline loop. We just need to trigger the graph
+         * again if not empty.
+         */
 
         if (queue_.size_approx() > 0) {
-          // Oops, raced. Someone pushed data but didn't wake us because we were
-          // "running". But now we are "stopped". We must switch back to running
-          // and continue.
+          /**
+           * Oops, raced. Someone pushed data but didn't wake us because we were
+           * "running". But now we are "stopped". We must switch back to running
+           * and continue.
+           */
           bool expected = false;
           if (is_running_.compare_exchange_strong(expected, true)) {
             executor_.run(taskflow_, [this]() { schedule(); });

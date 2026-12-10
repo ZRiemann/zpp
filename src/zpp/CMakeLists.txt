@@ -37,6 +37,7 @@ install(DIRECTORY ${PROJECT_SOURCE_DIR}/include/
         PATTERN "folly" EXCLUDE
         PATTERN "nng" EXCLUDE
         PATTERN "hpx" EXCLUDE
+        PATTERN "web" EXCLUDE
 )
 
 # 导出 targets 文件，供 find_package(zpp CONFIG) 使用

@@ -48,8 +48,10 @@ TEST_F(TimestampCounterTest, SerializedCounterIsMonotonic) {
 }
 
 TEST_F(TimestampCounterTest, FrequencyOverrideControlsConversion) {
-  // Also update the cached ns-per-cycle to ensure tsc_to_ns() uses the
-  // overridden conversion rather than any previously-detected cached value.
+  /**
+   * Also update the cached ns-per-cycle to ensure tsc_to_ns() uses the
+   * overridden conversion rather than any previously-detected cached value.
+   */
   const z::tsc_t cycles = static_cast<z::tsc_t>(
       z::get_tsc_frequency()); // ~1 second worth of cycles
   const z::duration_t nanos = z::tsc_to_ns(cycles);

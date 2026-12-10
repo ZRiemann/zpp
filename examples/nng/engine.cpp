@@ -119,9 +119,11 @@ err_t engine::stop() {
 
 void engine::test_task_foo() {
 #if 1
-  // foo working... tasks:10000000 timespan:17837(ms) avg:560000(tasks/sec)
-  // total tasks:10000000 tasks_elpased:16022[avg:0]
-  // idels_elapsed:565336916[avg:56]
+  /**
+   * foo working... tasks:10000000 timespan:17837(ms) avg:560000(tasks/sec)
+   * total tasks:10000000 tasks_elpased:16022[avg:0]
+   * idels_elapsed:565336916[avg:56]
+   */
   foo_t *foo{nullptr};
   for (int i = 0; i < task_foo::test_num; ++i) {
     if (task_foo::pool && task_foo::pool->acquire(foo)) {
@@ -138,9 +140,11 @@ void engine::test_task_foo() {
   }
 #endif
 #if 0
-    // new/delete benchmark
-    // foo working... tasks:10000000 timespan:16573(ms) avg:603000(tasks/sec)
-    // total tasks:10000000 tasks_elpased:1050[avg:0] idels_elapsed:665395900[avg:66]      monitor.cpp:29:print_statistic
+    /**
+     * new/delete benchmark
+     * foo working... tasks:10000000 timespan:16573(ms) avg:603000(tasks/sec)
+     * total tasks:10000000 tasks_elpased:1050[avg:0] idels_elapsed:665395900[avg:66]      monitor.cpp:29:print_statistic
+     */
     std::vector<foo_ptr> foos;
     for(int i = 0; i < task_foo::test_num; ++i){
         foo_ptr t{nullptr};

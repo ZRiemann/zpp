@@ -25,8 +25,10 @@ engine::engine(int argc, char **argv) : server(argc, argv) {
     rapidjson::StringBuffer sbuf;
     nng2inf(cmp_runtime, act_configure, "nng_engine: {}",
             conf_engine.to_string(sbuf, true));
-    // fill nng_init_params from configuration (defaults to 0 == use library
-    // defaults)
+    /**
+     * fill nng_init_params from configuration (defaults to 0 == use library
+     * defaults)
+     */
     nng_init_params params = {0};
     int tmp = 0;
 

@@ -14,10 +14,12 @@
 
 namespace z::wire {
 
-/// Reads a compile-time-sized wire block after one exact-size validation.
-///
-/// Every read must fit in the validated block. Debug builds assert this
-/// contract; release builds intentionally omit per-operation bounds checks.
+/**
+ * Reads a compile-time-sized wire block after one exact-size validation.
+ *
+ * Every read must fit in the validated block. Debug builds assert this
+ * contract; release builds intentionally omit per-operation bounds checks.
+ */
 template <std::size_t Size> class fixed_reader {
 public:
   /// Creates a reader only when the supplied buffer is exactly Size bytes.

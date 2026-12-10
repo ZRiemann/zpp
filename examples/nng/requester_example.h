@@ -126,8 +126,10 @@ public:
     return result;
   }
 
-  /// Submits a new request for each slot completed since the previous timer
-  /// tick.
+  /**
+   * Submits a new request for each slot completed since the previous timer
+   * tick.
+   */
   err_t on_timer() override {
     protocol_.submit_available();
     return ERR_OK;

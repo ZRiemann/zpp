@@ -59,8 +59,10 @@ bool inspector_server::init(std::string_view name) {
     try_create();
     return true;
   } catch (...) {
-    // If the shared memory object already exists or creation failed for
-    // some other reason, attempt to remove it once and recreate.
+    /**
+     * If the shared memory object already exists or creation failed for
+     * some other reason, attempt to remove it once and recreate.
+     */
     bip::shared_memory_object::remove(shm_name.c_str());
     try {
       try_create();

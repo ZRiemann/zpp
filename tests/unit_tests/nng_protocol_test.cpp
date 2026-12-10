@@ -224,8 +224,10 @@ public:
   }
 
 protected:
-  /// Records one message and briefly overlaps handlers to expose AIO
-  /// concurrency.
+  /**
+   * Records one message and briefly overlaps handlers to expose AIO
+   * concurrency.
+   */
   void on_receive(z::nng::message &msg, nng_err result) noexcept override {
     if (result != NNG_OK || !msg.valid()) {
       return;

@@ -18,8 +18,10 @@ public:
   err_t timer() override;
 
 public:
-  // Accept an awaitable (e.g. folly::coro::Task<void>) and schedule it
-  // on the CPU executor associated with this server.
+  /**
+   * Accept an awaitable (e.g. folly::coro::Task<void>) and schedule it
+   * on the CPU executor associated with this server.
+   */
   template <typename Awaitable> inline void add_cpu(Awaitable &&a) {
     scope_.add(
         folly::coro::co_withExecutor(keep_cpu_, std::forward<Awaitable>(a)));
@@ -44,8 +46,10 @@ public:
     co_return;
   }
 
-  // Accept KeepAlive by-value — it's cheap to copy/move and ensures
-  // the executor token stays alive for the duration of the coroutine.
+  /**
+   * Accept KeepAlive by-value — it's cheap to copy/move and ensures
+   * the executor token stays alive for the duration of the coroutine.
+   */
   template <typename Awaitable>
   inline folly::coro::Task<void> co_exe(Awaitable &&a,
                                         folly::Executor::KeepAlive<> keep) {

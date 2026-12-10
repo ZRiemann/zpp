@@ -77,8 +77,10 @@ private:
 NSE_FOLLY
 
 #if 0
-// 初始化（全局/组件级）：
-// Create and keep the executor alive for the process lifetime
+/**
+ * 初始化（全局/组件级）：
+ * Create and keep the executor alive for the process lifetime
+ */
 // auto cudaExecPtr = std::make_shared<executor_cuda>(/*device=*/0);
 // auto cudaKeep = cudaExecPtr->get_keep_alive();
 
@@ -93,8 +95,10 @@ NSE_FOLLY
 // folly::coro::Task<void> run_pipeline(...)
 // 示例略 — 使用 co_reschedule_on(cpuKeep) / co_reschedule_on(cudaKeep) / co_reschedule_on(ioKeep)
 
-// 关于非阻塞高性能：示例实现了一个 cuda 事件 poller（用于在事件完成时 resume 协程），
-// 请参考下面的 `cuda_completion_poller` 示例。
+/**
+ * 关于非阻塞高性能：示例实现了一个 cuda 事件 poller（用于在事件完成时 resume 协程），
+ * 请参考下面的 `cuda_completion_poller` 示例。
+ */
 
 #endif
 #pragma once
@@ -172,8 +176,10 @@ private:
 
 NSE_FOLLY
 #if 0
-// 初始化（全局/组件级）：
-// Create and keep the executor alive for the process lifetime
+/**
+ * 初始化（全局/组件级）：
+ * Create and keep the executor alive for the process lifetime
+ */
 auto cudaExecPtr = std::make_shared<executor_cuda>(/*device=*/0);
 auto cudaKeep = cudaExecPtr->get_keep_alive();
 
@@ -201,8 +207,10 @@ folly::coro::Task<void> run_pipeline(std::unique_ptr<Buffer> buf,
 
   // 2) Switch to CUDA thread to submit memcpy + kernel
   co_await folly::coro::co_reschedule_on(cudaKeep);
-  // On cuda thread: submit async copy / kernel. Simple mode: synchronize here.
-  // Example: cudaMemcpyAsync(..., cudaExecThreadStream) + kernelLaunch + cudaStreamSynchronize
+  /**
+   * On cuda thread: submit async copy / kernel. Simple mode: synchronize here.
+   * Example: cudaMemcpyAsync(..., cudaExecThreadStream) + kernelLaunch + cudaStreamSynchronize
+   */
   submit_copy_and_kernel_and_sync(buf->data.data(), buf->data.size());
 
   // 3) Switch to IO executor to write to disk
@@ -235,24 +243,26 @@ void camera_callback(const uint8_t* src, size_t len) {
                                 pool, inflight));
 }
 
-// 优雅关停（取消并等待所有任务完成）：
-// Request cancellation of all captured tasks
+/**
+ * 优雅关停（取消并等待所有任务完成）：
+ * Request cancellation of all captured tasks
+ */
 captureScope.cancel();
 // Wait for all children to finish (co_await from a coroutine) or use joinAsync
 co_await captureScope.joinAsync(); // if inside a coroutine
 // or blocking wait: folly::coro::blockingWait(captureScope.joinAsync());
 
-/*
-关于同步 vs 非阻塞完成
-
-简单可靠（推荐先做）：在 CUDA 线程提交 cudaMemcpyAsync + kernel，
-    然后 cudaStreamSynchronize(stream_) 在同一 CUDA 线程上等待完成。
-    这样不会阻塞 CPU，但 CUDA 线程会被占用直到该操作完成，代码更简单且易于调试。
-
-非阻塞高性能：提交后用 cudaEventRecord 并把 (event, coroutine_handle, resume_executor) 
-    注册到一个 CudaCompletionPoller。Poller 在后台检测 cudaEventQuery（或使用 driver callback），
-    完成后把 resume post 回预期 executor。实现复杂但能支持更高并发和更低延迟。
-*/
+/**
+ * 关于同步 vs 非阻塞完成
+ *
+ * 简单可靠（推荐先做）：在 CUDA 线程提交 cudaMemcpyAsync + kernel，
+ *     然后 cudaStreamSynchronize(stream_) 在同一 CUDA 线程上等待完成。
+ *     这样不会阻塞 CPU，但 CUDA 线程会被占用直到该操作完成，代码更简单且易于调试。
+ *
+ * 非阻塞高性能：提交后用 cudaEventRecord 并把 (event, coroutine_handle, resume_executor)
+ *     注册到一个 CudaCompletionPoller。Poller 在后台检测 cudaEventQuery（或使用 driver callback），
+ *     完成后把 resume post 回预期 executor。实现复杂但能支持更高并发和更低延迟。
+ */
 #endif
 
 #if 0
@@ -390,9 +400,11 @@ folly::coro::Task<void> run_pipeline_with_poller(
   co_await folly::coro::co_withExecutor(
     keep_cpu_, []() -> folly::coro::Task<void> { co_return; }());
 
-  // 2) Submit copy + kernel on the CUDA thread/executor
-  // Post to CUDA executor to perform non-blocking cudaMemcpyAsync + kernel launch,
-  // then record an event and let poller resume us when event completes.
+  /**
+   * 2) Submit copy + kernel on the CUDA thread/executor
+   * Post to CUDA executor to perform non-blocking cudaMemcpyAsync + kernel launch,
+   * then record an event and let poller resume us when event completes.
+   */
   co_await folly::coro::co_reschedule_on(cudaKeep);
 
   // On CUDA thread: submit async ops
@@ -400,12 +412,16 @@ folly::coro::Task<void> run_pipeline_with_poller(
   cudaMemcpyAsync(d_ptr, buf->data.data(), buf->data.size(), cudaMemcpyHostToDevice, cudaStream);
   launch_kernel(d_ptr, buf->data.size(), cudaStream);
 
-  // Instead of cudaStreamSynchronize (blocking), record event and suspend,
-  // letting poller detect completion and resume coroutine on `cudaKeep` or another executor.
+  /**
+   * Instead of cudaStreamSynchronize (blocking), record event and suspend,
+   * letting poller detect completion and resume coroutine on `cudaKeep` or another executor.
+   */
   co_await poller.await_event_on_stream(cudaStream, ioKeep /*resume on IO executor*/);
 
-  // 3) Now we are resumed (on IO executor because we requested it), write file
-  // If you wanted to resume back to cpuKeep, pass cpuKeep in await_event_on_stream
+  /**
+   * 3) Now we are resumed (on IO executor because we requested it), write file
+   * If you wanted to resume back to cpuKeep, pass cpuKeep in await_event_on_stream
+   */
   co_await folly::coro::co_reschedule_on(ioKeep);
   folly::writeFile(outputPath.c_str(),
                    reinterpret_cast<const char*>(buf->data.data()),

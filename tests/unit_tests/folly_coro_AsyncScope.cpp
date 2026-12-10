@@ -17,9 +17,11 @@ using folly::coro::AsyncScope;
 using folly::coro::CancellableAsyncScope;
 using folly::coro::Task;
 
-// A very small task that increments a counter when executed. It is intended
-// to be scheduled on a CPU executor via co_withExecutor before being added
-// to an AsyncScope.
+/**
+ * A very small task that increments a counter when executed. It is intended
+ * to be scheduled on a CPU executor via co_withExecutor before being added
+ * to an AsyncScope.
+ */
 static Task<void> shortWork(std::atomic<int> &counter) {
   // spd_inf("shortWork started");
   z::monitor_guard guard;
@@ -39,18 +41,24 @@ TEST(FollyCoroAsyncScope, JoinWaitsForTasks) {
                                            shortWork(counter)));
   }
 
-  // Block until all tasks complete. joinAsync() returns a Task<void> so we
-  // use blockingWait in this synchronous test.
+  /**
+   * Block until all tasks complete. joinAsync() returns a Task<void> so we
+   * use blockingWait in this synchronous test.
+   */
   folly::coro::blockingWait(scope.joinAsync());
   z::monitor_guard::print_statistic();
   EXPECT_EQ(counter.load(), 8);
 }
 
-// A cancellable task: periodically yields to its executor and checks the
-// current cancellation token. When cancellation is requested it exits.
+/**
+ * A cancellable task: periodically yields to its executor and checks the
+ * current cancellation token. When cancellation is requested it exits.
+ */
 static Task<void> cancellableLoop(std::atomic<int> &iterations) {
-  // Retrieve the cancellation token that was attached to this task's promise
-  // via co_withCancellation (AsyncScope::add with CancellableAsyncScope).
+  /**
+   * Retrieve the cancellation token that was attached to this task's promise
+   * via co_withCancellation (AsyncScope::add with CancellableAsyncScope).
+   */
   const folly::CancellationToken &token =
       co_await folly::coro::co_current_cancellation_token;
 
@@ -67,9 +75,11 @@ TEST(FollyCoroAsyncScope, CancellableScopeCancels) {
   CancellableAsyncScope scope;
   std::atomic<int> iters{0};
 
-  // Add a long-running cancellable loop bound to the CPU executor. The
-  // CancellableAsyncScope::add wrapper will attach the scope's cancellation
-  // token to the task via co_withCancellation.
+  /**
+   * Add a long-running cancellable loop bound to the CPU executor. The
+   * CancellableAsyncScope::add wrapper will attach the scope's cancellation
+   * token to the task via co_withCancellation.
+   */
   scope.add(folly::coro::co_withExecutor(folly::getGlobalCPUExecutor(),
                                          cancellableLoop(iters)));
 
@@ -84,7 +94,9 @@ TEST(FollyCoroAsyncScope, CancellableScopeCancels) {
   // scope.cleanup().get(); // or
   folly::coro::blockingWait(scope.cancelAndJoinAsync());
 
-  // The loop should have run at least once and should have stopped after
-  // cancellation was requested.
+  /**
+   * The loop should have run at least once and should have stopped after
+   * cancellation was requested.
+   */
   EXPECT_GT(iters.load(), 0);
 }

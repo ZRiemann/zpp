@@ -11,11 +11,11 @@ logging. Cleanup affects the owning native engineering unit and selected profile
 the plan names affected sibling outputs. Installations, data and shared caches stay intact.
 Host preparation and deployment are separate operations.
 
-Commands that use project defaults select =zpp=, =zpp_nng=, =zpp_folly=, and
-=zpp_hpx=. Install the shared dependencies, NNG, Folly, and HPX through Forge
+The default build selects =zpp=, =zpp_nng=, =zpp_folly=, =zpp_hpx=,
+=zpp_http=, and =zpp_curl=. Install the shared dependencies, NNG, Folly, and HPX through Forge
 before building the default set. Pass target names to select specific libraries
-or examples. =test= uses the configured native suite. =run= and =dev= require an
-explicit runnable target.
+or examples. The default =test= and =install= selections cover =zpp=, =zpp_nng=,
+=zpp_folly=, and =zpp_hpx=. =run= and =dev= require an explicit runnable target.
 #+begin_src sh
 ./zbuild.py build
 ./zbuild.py build zpp_nng zpp_hpx
@@ -27,13 +27,286 @@ The NNG installation includes its required core package; it never installs other
 optional integrations. HPX is a header-only interface whose native prerequisite is
 the core library. =check= runs CMake configuration and selected-target compilation.
 
+* HTTP module
+Build =zpp_http= with =./zbuild.py build zpp_http= and link =zpp::http= from
+the same CMake build. To select it directly in CMake, set
+=ZPP_BUILD_HTTP_MODULE=ON=. The module builds the =z::web::http::client= and
+=z::web::http::server= development scaffolding from
+=<zpp/web/http/client.h>= and =<zpp/web/http/server.h>=. It uses core logging
+and can be built with libcurl disabled.
+
+With the zpp logger set to =trace=, the HTTP client, server, and libcurl HTTP
+adapter log constructor and destructor calls as
+=[last-namespace:class-name] function-name(argument-values)=. For example,
+the client constructor logs =[http:client] client()=.
+
+* libcurl module
+The matching Forge =deps= profile provides =CURL::libcurl=. The module needs
+libcurl 8.13 or later for status-code based redirect handling. Select
+=zpp_curl= explicitly to build it with its HTTP and core prerequisites.
+#+begin_src sh
+./zbuild.py build zpp_curl
+#+end_src
+Link =zpp::curl= from the same CMake build. It exposes =zpp::http= and
+=CURL::libcurl= as public dependencies, including their headers and link
+requirements. For direct CMake usage, =ZPP_BUILD_CURL_MODULE=ON= also enables
+the HTTP target. The Curl target provides the =z::web::curl::http= adapter
+alongside the native wrappers.
+#+begin_src sh
+cmake -S . -B build/Release -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DZETA_CMAKE_UTIL_DIR="$ZETAX_ROOT/zeta_forge/cmake_util" \
+  -DZETA_DEPS_CMAKE_DIR="<forge-install-prefix>/lib/cmake/zeta_deps/Release" \
+  -DZPP_BUILD_CURL_MODULE=ON -DZPP_BUILD_TESTS=OFF -DZPP_BUILD_EXAMPLES=OFF
+cmake --build build/Release --target zpp_curl
+#+end_src
+Include =<zpp/web/curl/global.h>= and construct =z::web::curl::global= before
+starting libcurl users. Keep it alive until they have stopped and released
+their handles. To configure trace components, construct
+=z::web::curl::global curl{"http/2,ssl"};= before the first transfer in the
+process. Default construction, a null pointer, or an empty string skips trace
+configuration. Use =easy::set_verbose(true)= to enable trace output on the
+transfer handle.
+
+If initialization or trace configuration fails, the constructor throws
+=std::runtime_error= with the operation name, native =CURLcode= number and
+libcurl's description.
+
+** Synchronous HTTP adapter
+Include =<zpp/web/curl/http.h>= and construct =z::web::curl::http= after
+=z::web::curl::global=. The client constructor installs write and progress
+callbacks and throws =std::system_error= with the failed operation and error
+code if setup fails.
+
+Call =verbose(bool)=, =set_url(std::string_view)= and =perform()= as needed.
+Each returns an empty =std::error_code= on success. Native failures preserve
+libcurl's numeric code and description in the =curl= error category. Empty
+URLs and URLs containing NUL return =std::errc::invalid_argument=. A URL view
+only needs to stay valid during =set_url()=. Successful transport can still
+deliver HTTP error statuses such as 404.
+
+The default =on_write()= consumes the body and logs the byte count at trace
+level. Override it to process the borrowed bytes and return the count consumed.
+Returning a count different from the offered byte count aborts the transfer.
+The progress callback receives download total, downloaded bytes, upload total
+and uploaded bytes, in that order. Return zero to continue or nonzero to abort.
+Exceptions from either callback are translated into a transfer failure.
+
+** Native libcurl wrappers
+Include =<zpp/web/curl/version.h>= and call =global::version_info()= on an
+initialized wrapper to inspect the linked libcurl version, its TLS library,
+and the names of available features. The returned value owns its strings.
+Its =tls_version= field is empty when TLS support is unavailable.
+
+Use =<zpp/web/curl/easy.h>= for synchronous transfers. It includes
+=<curl/curl.h>= for the native types. An =easy= starts empty. Call =init()=
+successfully before using the handle. Repeated =init()= calls preserve its
+options. Native handle acquisition failures report =CURLE_FAILED_INIT=.
+
+#+begin_src cpp
+#include <zpp/web/curl/easy.h>
+#include <zpp/web/curl/global.h>
+
+#include <cstdio>
+
+std::size_t write_chunk(char *data, std::size_t size, std::size_t count,
+                        void *context) noexcept {
+  return std::fwrite(data, size, count, static_cast<std::FILE *>(context)) * size;
+}
+
+int main() {
+  const z::web::curl::global environment;
+  z::web::curl::easy transfer;
+  const auto succeeded = [](CURLcode code) {
+    if (code != CURLE_OK) {
+      std::fprintf(stderr, "%d: %s\n", static_cast<int>(code),
+                   curl_easy_strerror(code));
+    }
+    return code == CURLE_OK;
+  };
+  if (!succeeded(transfer.init()) ||
+      !succeeded(transfer.set_url("https://example.com/")) ||
+      !succeeded(transfer.set_write_callback(write_chunk)) ||
+      !succeeded(transfer.set_write_data(stdout))) {
+    return 1;
+  }
+  return succeeded(transfer.perform()) ? 0 : 1;
+}
+#+end_src
+
+Easy operations return =CURLcode=. Check for =CURLE_OK= and use
+=curl_easy_strerror()= to describe a failure. Argument validation failures
+and configuration, query or transfer calls on an empty owner return
+=CURLE_BAD_FUNCTION_ARGUMENT=.
+Setters that apply multiple options return the first failure and may leave
+earlier options applied. Reset the handle or reapply a valid configuration
+before transferring again. =reset()= restores native option defaults while
+retaining libcurl's caches. Resetting an empty owner reports =CURLE_FAILED_INIT=.
+
+Use =set_headers()= with a caller-owned =curl_slist=. The read, write and header
+callbacks use libcurl's signatures. Set their data pointers separately with
+=set_read_data()=, =set_write_data()= and =set_header_data()=. Keep the borrowed
+resources alive until replaced, detached, reset, or until handle cleanup is
+complete. Callbacks must finish without throwing across the C boundary. When
+restoring the default reader or writer, also set the corresponding data
+pointer to the appropriate =FILE*=. The =set_error_buffer()= option accepts a
+caller-owned buffer of at least =CURL_ERROR_SIZE= bytes, or an empty span to
+detach it.
+
+=set_method()= takes a =z::web::http::method= and selects GET, HEAD, POST or
+PUT behavior. =set_custom_method()= sets the token sent on the wire. For a
+binary POST body, use =set_post_body_copy()= to copy the bytes into libcurl or
+=set_post_body_view()= to borrow bytes from the caller. Both accept an empty
+body. The bytes of a borrowed body must remain valid and unchanged while
+registered. For a PUT upload, select PUT and set the read callback, its data
+pointer and =set_upload_size()=. Pass a nonnegative byte count as
+=curl_off_t= or pass =-1= for an unknown upload size. Check unsigned
+sizes for representability before converting them to this type. The caller
+manages the read position before each transfer.
+
+** Easy callbacks and ownership
+
+Register callbacks directly on =z::web::curl::easy= using libcurl's function
+pointer types. Set the callback and its borrowed context in separate calls.
+The linked libcurl build determines protocol and backend availability.
+
+| Capability | Callbacks on =easy= |
+|------------+---------------------|
+| Data and diagnostics | Read, Write, Header, Seek, Progress, Debug |
+| Request and connection | Prerequisite, Trailer, Open Socket, Close Socket, Socket Option, SSL Context, Resolver Start |
+| Protocols and caches | HSTS Read/Write, SSH Host Key/Known Hosts, RTSP Interleave, FTP Chunk Begin/End/Filename Match |
+
+This function enables progress reporting into a caller-owned byte counter.
+
+#+begin_src cpp
+#include <zpp/web/curl/easy.h>
+
+CURLcode report_progress(z::web::curl::easy &transfer, curl_off_t &downloaded) {
+  if (const CURLcode code = transfer.set_progress_callback(
+          [](void *context, curl_off_t, curl_off_t current, curl_off_t,
+             curl_off_t) noexcept {
+            *static_cast<curl_off_t *>(context) = current;
+            return 0;
+          });
+      code != CURLE_OK) {
+    return code;
+  }
+  if (const CURLcode code = transfer.set_progress_data(&downloaded);
+      code != CURLE_OK) {
+    return code;
+  }
+  return transfer.set_progress_enabled(true);
+}
+#+end_src
+
+The =uni_svr= curl test logs download progress when the downloaded byte
+count or expected total changes. When the total is unknown, it logs only
+the downloaded byte count.
+
+Use =set_verbose(true)= on the owner to receive Debug callbacks. Register Seek
+to replay a streaming upload and Trailer to provide trailing request fields
+for chunked HTTP uploads. Use the native HSTS, SSH known-hosts, RTSP and FTP
+options to enable their corresponding behavior. FTP Chunk Begin and End
+share the pointer set by =set_chunk_data()=.
+
+Keep each callback and its context valid for the full period libcurl can use
+it. The Close Socket callback and context belong to each socket's cached
+connection and can be used at cleanup after =reset()= or after a replacement
+callback was installed. The HSTS write callback can also run during handle
+cleanup. Use libcurl's native constants to pause from a read or write callback.
+Restore the transfer with =pause(CURLPAUSE_CONT)= on the driving thread, for
+example from the progress callback. Restoring reception can synchronously
+invoke the write callback.
+
+=export_ssl_sessions()= invokes the native export callback for cached TLS
+sessions. Copy the session data and its key or salted hash during the callback
+to retain them for =import_ssl_session()=. Both calls require libcurl's
+=SSLS-EXPORT= feature. Attach a caller-owned native share configured with
+=CURL_LOCK_DATA_SSL_SESSION= using =set_share()= to retain an exportable cache
+and make it available to a fresh handle before its first transfer. Keep the
+share alive until detached or until handle cleanup finishes. Reset preserves
+the attachment.
+
+** Transfer results and configuration
+
+Query native values through output parameters. For example,
+=response_code(status)= writes a =long= and =total_time(elapsed)= writes
+microseconds to a =std::int64_t=. A failed query leaves the output untouched.
+Set the zpp logger to =trace= to observe =easy= configuration calls and
+handle lifecycle. Configuration traces include URLs, custom methods, user
+agents, accepted encodings, no-proxy hosts, and numeric settings. Text
+arguments are limited to 256 characters per field. URLs can contain credentials
+or tokens, so account for this when enabling or sharing traces. Proxy,
+credential, header list, CA bundle path, client certificate path, and client
+key path logs record pointer addresses. Body logs record lengths. Callback
+registration logs record function and context addresses.
+Operations returning =CURLcode= use =[curl:easy] function(arguments):code:message=
+at completion. Query traces show the output parameter address. Read queried
+values from their output parameters on success. Timeout arguments are logged in
+milliseconds, except the low-speed duration, which is logged in seconds.
+SSL session traces redact the session key and log the hash and data lengths.
+Cleanup logs =[curl:easy] ~easy()=. Compile =zpp_curl= with
+=SPDLOG_ACTIVE_LEVEL= above trace to remove these calls.
+
+Text queries such as =effective_url(url)= borrow a libcurl pointer. Copy the
+text before an operation that may invalidate it, and before releasing the
+handle. Successful queries can return native defaults or null pointers.
+The primary IP and port can describe a proxy. The origin response code and
+proxy CONNECT status are queried separately.
+
+Timeouts use =set_connect_timeout()=, =set_timeout()= and =set_low_speed_limit()=.
+=set_follow_redirects(true)= enables redirects, and =set_max_redirects()= sets
+their limit. Custom request headers may be forwarded to another host on a
+redirect. =set_accept_encoding()= enables automatic decoding for all supported
+encodings. Pass =nullptr= to disable automatic decoding. An empty proxy
+URL disables environment proxies. Pass two null pointers to
+=set_http_basic_auth()= to clear HTTP Basic credentials. A CA bundle and PEM
+client credentials have dedicated setters. TLS verification uses libcurl defaults.
+
+** Focused tests
+
+In a Release build configured with =ZPP_BUILD_CURL_MODULE= and
+=ZPP_BUILD_TESTS= enabled, build and run the curl tests with:
+
+#+begin_src sh
+cmake --build build/Release --target zpp_curl_global_smoke zpp_curl_easy_smoke \
+  zpp_curl_easy_http_smoke zpp_curl_easy_callbacks_smoke
+ctest --test-dir build/Release --output-on-failure -R '^zpp_curl_'
+#+end_src
+
+The HTTP and callback tests require Python 3.7+ and the OpenSSL command line.
+They use HTTP, HTTPS, FTP and RTSP loopback fixtures, with temporary HTTPS
+certificates. The callback test checks registration, upload replay, pause and
+resume, trailers and connection cleanup. Protocol and TLS session ticket
+checks follow the features available in the linked libcurl.
+
+* Compilation database
+The Forge build entry provides =build/compile_commands.json= for the selected
+Release or Debug profile. Editors and analysis tools can consume this file to
+use the same compiler flags and dependency paths as the build. The database
+contains entries for the targets enabled in the CMake configuration. To add
+the libcurl wrapper to an existing Release configuration, run:
+#+begin_src sh
+cmake -S . -B build/Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DZPP_BUILD_CURL_MODULE=ON
+#+end_src
+
 * Explicit run products
-The 21 native examples are explicitly registered in =builder/zpp.py= with their
-module-selection policy. Adding a public example requires a registration there
-and an =add_run_target()= declaration in its native CMake file. =list= does not
-scan sources or require a build tree. Runtime paths/default arguments/cwd come
-from CMake-generated =.zeta-run= metadata; there is no source-scanning fallback.
+The native examples and the =uni_svr= manual test are explicitly registered in
+=builder/zpp.py= with their build options. Adding a runnable target requires a
+registration there and an =add_run_target()= declaration in its native CMake
+file. =list= reads the registered targets without a build tree. The CMake-generated
+=.zeta-run= metadata provides the executable path, default arguments, and working
+directory.
 After updating Forge, an already configured tree can refresh metadata without
 compiling using =cmake -S . -B build/Release= (or =build/Debug=). This preserves
 cached options: examples disabled in that tree remain unavailable until selected
 with =build= or =dev=. Libraries remain non-runnable and have no default run.
+
+Build and run =uni_svr= explicitly, or use =dev uni_svr= to do both in one
+command. Selecting =uni_svr= enables the CMake test subdirectory. Configuring
+that subdirectory requires libcurl from the matching Forge =deps= profile.
+The CTest suite does not run this program.
+#+begin_src sh
+./zbuild.py build uni_svr
+./zbuild.py run uni_svr
+#+end_src

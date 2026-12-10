@@ -119,14 +119,18 @@ protected:
   static void on_event(void *arg, aio_ctx &ctx, aio::state state,
                        nng_err result) noexcept;
 
-  /// Dispatches a receive completion to on_reply() and applies the context
-  /// reuse policy.
+  /**
+   * Dispatches a receive completion to on_reply() and applies the context
+   * reuse policy.
+   */
   void on_receive(aio_ctx &ctx, nng_err result) noexcept;
   /// Advances a successful send to receive or reports the send failure.
   void on_send(aio_ctx &ctx, nng_err result) noexcept;
 
-  /// Contexts owned by concurrent mode; their addresses remain stable while
-  /// active.
+  /**
+   * Contexts owned by concurrent mode; their addresses remain stable while
+   * active.
+   */
   std::vector<aio_ctx> aio_ctxs;
   /// Pool containing only contexts currently available to request().
   mpmc<aio_ctx *> *ctx_queue_{nullptr};

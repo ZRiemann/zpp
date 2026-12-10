@@ -19,6 +19,8 @@ project(zpp VERSION ${ZPP_PROJECT_VERSION})
 
 option(ZPP_BUILD_FOLLY_MODULE "Build zpp folly module" OFF)
 option(ZPP_BUILD_NNG_MODULE "Build zpp nng module" OFF)
+option(ZPP_BUILD_HTTP_MODULE "Build zpp HTTP module" OFF)
+option(ZPP_BUILD_CURL_MODULE "Build zpp libcurl module" OFF)
 option(ZPP_BUILD_TASKFLOW_MODULE "Build zpp taskflow examples/module support" OFF)
 option(ZPP_BUILD_HPX_MODULE "Build zpp HPX integration module" OFF)
 option(ZPP_BUILD_TESTS "Build zpp tests" ON)

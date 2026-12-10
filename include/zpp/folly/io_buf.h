@@ -46,8 +46,10 @@ public:
   // Create a folly::IOBuf that will return memory to this pool when freed.
   std::unique_ptr<folly::IOBuf> takeIOBuf() {
     auto mem = acquire();
-    // folly::IOBuf::takeOwnership expects a function pointer with signature
-    // void (*freeFunc)(void*, void*) and a userData pointer.
+    /**
+     * folly::IOBuf::takeOwnership expects a function pointer with signature
+     * void (*freeFunc)(void*, void*) and a userData pointer.
+     */
     return folly::IOBuf::takeOwnership(mem, buf_size_, &io_buf::iobufFreeFunc,
                                        this);
   }

@@ -76,19 +76,19 @@ protected:
   }
 
   // Compose API: AsyncGenerator, Stream, Collect/Merge/Transform
-  /*
-  在 Folly 协程/异步流领域，“组合子与并发聚合”常用的英文词汇有：
-  组合子：combinator（复数：combinators）
-  例如：transform combinator, filter combinator, merge combinator
-  并发聚合：concurrent aggregation 或 concurrent collection
-  也可称为：concurrent gather, parallel aggregation, concurrent result
-  aggregation 相关 API/术语： merge（合并/归并流） collectAll（批量收集/聚合）
-  collectAllWindow（窗口并发聚合，windowed concurrent aggregation）
-  transform（变换/映射，transformation combinator）
-  pipeline（流水线/管道，data pipeline）
-  fan-in（多路归并，fan-in pattern）
-  fan-out（多路分发，fan-out pattern）
-  */
+  /**
+   * 在 Folly 协程/异步流领域，“组合子与并发聚合”常用的英文词汇有：
+   * 组合子：combinator（复数：combinators）
+   * 例如：transform combinator, filter combinator, merge combinator
+   * 并发聚合：concurrent aggregation 或 concurrent collection
+   * 也可称为：concurrent gather, parallel aggregation, concurrent result
+   * aggregation 相关 API/术语： merge（合并/归并流） collectAll（批量收集/聚合）
+   * collectAllWindow（窗口并发聚合，windowed concurrent aggregation）
+   * transform（变换/映射，transformation combinator）
+   * pipeline（流水线/管道，data pipeline）
+   * fan-in（多路归并，fan-in pattern）
+   * fan-out（多路分发，fan-out pattern）
+   */
 };
 
 TEST_F(FollyCoroTest, BasicTest) {
@@ -156,9 +156,11 @@ TEST_F(FollyCoroTest, CPUWorkTest) {
   SUCCEED();
 }
 
-// AsyncScope
-// CancellableAsyncScope
-// Typical usage: add pipeline jobs with scope.add(...);
-// on shutdown call scope.requestCancellation() (optional)
-// → co_await scope.joinAsync() or call cancelAndJoinAsync().
+/**
+ * AsyncScope
+ * CancellableAsyncScope
+ * Typical usage: add pipeline jobs with scope.add(...);
+ * on shutdown call scope.requestCancellation() (optional)
+ * → co_await scope.joinAsync() or call cancelAndJoinAsync().
+ */
 } // namespace

@@ -40,8 +40,10 @@ public:
   };
   /// Returns the current state of the aio.
   state get_state() const noexcept { return state_; }
-  /// @brief Sets the current state of the aio.
-  /// @param s The new state to set.
+  /**
+   * @brief Sets the current state of the aio.
+   * @param s The new state to set.
+   */
   void set_state(state s) noexcept { state_ = s; }
 
 public:
@@ -149,20 +151,22 @@ public: // api wrapper
   inline void abort(nng_err err) noexcept { nng_aio_abort(aio_, err); }
   /// Cancels the current operation with NNG_ECANCELED.
   inline void cancel() noexcept {
-    // The nng_aio_cancel function acts like nng_aio_abort, but uses the error
-    // code NNG_ECANCELED.
+    /**
+     * The nng_aio_cancel function acts like nng_aio_abort, but uses the error
+     * code NNG_ECANCELED.
+     */
     nng_aio_cancel(aio_);
   }
   /// Permanently stops this handle and waits for callbacks to finish.
   inline void stop() noexcept {
-    /*
-    The nng_aio_stop function aborts the aio operation with NNG_ESTOPPED,
-    and then waits the operation and any associated callback to complete.
-    When multiple asynchronous I/O handles are in use and need to be
-    deallocated, it is safest to stop all of them using nng_aio_stop, before
-    deallocating any of them with nng_aio_free, particularly if the callbacks
-    might attempt to reschedule further operations.
-    */
+    /**
+     * The nng_aio_stop function aborts the aio operation with NNG_ESTOPPED,
+     * and then waits the operation and any associated callback to complete.
+     * When multiple asynchronous I/O handles are in use and need to be
+     * deallocated, it is safest to stop all of them using nng_aio_stop, before
+     * deallocating any of them with nng_aio_free, particularly if the callbacks
+     * might attempt to reschedule further operations.
+     */
     nng_aio_stop(aio_);
   }
 
@@ -355,9 +359,11 @@ public:
   state state_{state::init};
 };
 #if 0
-// 通用回调包装器
-// 快 std::bind %30
-// 慢 c call_back %30, 但获得更好的C++分装实现。可以考虑混合使用。
+/**
+ * 通用回调包装器
+ * 快 std::bind %30
+ * 慢 c call_back %30, 但获得更好的C++分装实现。可以考虑混合使用。
+ */
 template<typename T>
 class cb_wrapper {
 public:

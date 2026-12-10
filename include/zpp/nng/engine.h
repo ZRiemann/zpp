@@ -13,8 +13,10 @@ NSB_NNG
 /// Server base that owns the configured global NNG runtime lifecycle.
 class engine : public server {
 public:
-  /// Creates an engine and initializes NNG from the configured nng_engine
-  /// section.
+  /**
+   * Creates an engine and initializes NNG from the configured nng_engine
+   * section.
+   */
   engine(int argc, char **argv);
   /// Finalizes the configured NNG runtime lifecycle.
   ~engine() override;

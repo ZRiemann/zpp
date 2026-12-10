@@ -45,8 +45,10 @@ public:
                      const transport_options *transport_config = nullptr,
                      const dialer_options *dialer_config = nullptr,
                      const listener_options *listener_config = nullptr);
-  /// Starts endpoints and submits the raw device operation. Completion and
-  /// asynchronous failures are reported by the device callback.
+  /**
+   * Starts endpoints and submits the raw device operation. Completion and
+   * asynchronous failures are reported by the device callback.
+   */
   z::err_t start();
   /// Stops sockets and AIO.
   void stop();

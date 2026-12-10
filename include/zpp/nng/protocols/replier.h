@@ -89,11 +89,15 @@ protected:
    * be thread-safe, must not throw, and should not block or call stop().
    */
   virtual void on_send(aio_ctx &ctx, nng_err result) noexcept;
-  /// Contexts owned by concurrent mode; their addresses remain stable while
-  /// active.
+  /**
+   * Contexts owned by concurrent mode; their addresses remain stable while
+   * active.
+   */
   std::vector<aio_ctx> aio_ctxs;
-  /// Dispatches an AIO completion according to the context's recorded operation
-  /// state.
+  /**
+   * Dispatches an AIO completion according to the context's recorded operation
+   * state.
+   */
   static void on_event(void *arg, aio_ctx &ctx, state state,
                        nng_err result) noexcept;
 #pragma endregion

@@ -127,16 +127,20 @@ void server::example_pipeline_async() {
 
   const size_t num_lines = 4;
 
-  // Simulate an external data queue
-  // Note: In a real app, these would be members of the class or passed in
-  // contexts
+  /**
+   * Simulate an external data queue
+   * Note: In a real app, these would be members of the class or passed in
+   * contexts
+   */
   std::queue<int> data_queue;
   std::mutex queue_mutex;
   std::condition_variable queue_cv;
   std::atomic<bool> stop_signal{false};
 
-  // Buffer to hold data processing in the pipeline
-  // Indexed by line number since each line handles one item at a time
+  /**
+   * Buffer to hold data processing in the pipeline
+   * Indexed by line number since each line handles one item at a time
+   */
   std::vector<int> line_data(num_lines, 0);
 
   // Producer thread simulating external async data source
@@ -244,18 +248,22 @@ void server::example_pipeline_event_driven() {
 
   tf::Taskflow taskflow("ReactivePipeline");
 
-  // Define the pipeline
-  // Key difference: The Source (Pipe 1) checks availability.
-  // If empty, it stops the specific pipeline run (token generation stops).
-  // This allows the Taskflow to complete, freeing all workers.
+  /**
+   * Define the pipeline
+   * Key difference: The Source (Pipe 1) checks availability.
+   * If empty, it stops the specific pipeline run (token generation stops).
+   * This allows the Taskflow to complete, freeing all workers.
+   */
   tf::Pipeline pipeline(
       num_lines,
       tf::Pipe{tf::PipeType::SERIAL,
                [ctx](tf::Pipeflow &pf) {
                  std::lock_guard<std::mutex> lock(ctx->mutex);
                  if (ctx->queue.empty()) {
-                   // Stop generating tokens for this batch.
-                   // The pipeline will spin down after existing tokens finish.
+                   /**
+                    * Stop generating tokens for this batch.
+                    * The pipeline will spin down after existing tokens finish.
+                    */
                    spd_inf("Pipe1 (Stop) token:{}, line:{}, pipe:{}",
                            pf.token(), pf.line(), pf.pipe());
                    pf.stop();
@@ -281,11 +289,13 @@ void server::example_pipeline_event_driven() {
                }});
   taskflow.composed_of(pipeline);
 
-  // Reschedule Logic: A recursive-style lambda to keep the pipeline running as
-  // long as data exists We use std::function to allow recursive reference
-  // (captured by reference, but function object must exist) Note: We need to be
-  // careful with lifetime of this function object. Since we block the main
-  // thread at the end, local reference is safe.
+  /**
+   * Reschedule Logic: A recursive-style lambda to keep the pipeline running as
+   * long as data exists We use std::function to allow recursive reference
+   * (captured by reference, but function object must exist) Note: We need to be
+   * careful with lifetime of this function object. Since we block the main
+   * thread at the end, local reference is safe.
+   */
   std::function<void()> run_pipeline_batch;
 
   run_pipeline_batch = [this, ctx, &taskflow, &run_pipeline_batch]() {
@@ -299,12 +309,16 @@ void server::example_pipeline_event_driven() {
       ctx->is_running = true;
     }
 
-    // Submit the taskflow.
-    // When it finishes (because Pipe1 stopped on empty queue), we verify if we
-    // need to restart.
+    /**
+     * Submit the taskflow.
+     * When it finishes (because Pipe1 stopped on empty queue), we verify if we
+     * need to restart.
+     */
     _executor.run(taskflow, [ctx, &run_pipeline_batch]() {
-      // This callback runs when the graph completes.
-      // Check if more data arrived while we were running/stopping.
+      /**
+       * This callback runs when the graph completes.
+       * Check if more data arrived while we were running/stopping.
+       */
       run_pipeline_batch();
     });
   };
@@ -322,19 +336,23 @@ void server::example_pipeline_event_driven() {
 
         // If pipeline is IDLE, we must wake it up.
         if (!ctx->is_running) {
-          // Temporarily mark true to prevent double submission before
-          // run_pipeline_batch grabs lock But run_pipeline_batch re-checks
-          // logic. Let's just trigger. The lock inside run_pipeline_batch
-          // handles concurrency. However, we shouldn't submit multiple
-          // concurrent taskflows for the same pipeline object if it's not
-          // designed for it (Pipeline holds state). So we only trigger if
-          // !is_running.
+          /**
+           * Temporarily mark true to prevent double submission before
+           * run_pipeline_batch grabs lock But run_pipeline_batch re-checks
+           * logic. Let's just trigger. The lock inside run_pipeline_batch
+           * handles concurrency. However, we shouldn't submit multiple
+           * concurrent taskflows for the same pipeline object if it's not
+           * designed for it (Pipeline holds state). So we only trigger if
+           * !is_running.
+           */
           if (!ctx->is_running) {
             trigger_needed = true;
-            // Optimization: Set running=true here to block other producer
-            // pushes from triggering? But run_pipeline_batch sets it. To be
-            // safe against race where run_pipeline_batch hasn't acquired lock
-            // yet:
+            /**
+             * Optimization: Set running=true here to block other producer
+             * pushes from triggering? But run_pipeline_batch sets it. To be
+             * safe against race where run_pipeline_batch hasn't acquired lock
+             * yet:
+             */
             ctx->is_running = true;
           }
         }
@@ -348,8 +366,10 @@ void server::example_pipeline_event_driven() {
   if (producer.joinable())
     producer.join();
 
-  // Wait for the pipeline to fully drain (consumer might still be working on
-  // last batch)
+  /**
+   * Wait for the pipeline to fully drain (consumer might still be working on
+   * last batch)
+   */
   while (true) {
     {
       std::lock_guard<std::mutex> lock(ctx->mutex);
@@ -371,8 +391,10 @@ void server::example_pipeline_driver(){
     // Taskflow definitions
     tf::Taskflow taskflow("DriverPipeline");
     
-    // 1. Create the driver wrapper
-    // We use int as the data type.
+    /**
+     * 1. Create the driver wrapper
+     * We use int as the data type.
+     */
     using Driver = z::ztf::pipeline_driver<int, moodycamel::ConcurrentQueue<int>>;
     //using Driver = z::ztf::pipeline_driver<int>;
     auto driver = std::make_shared<Driver>(_executor, taskflow, 1024);
@@ -410,8 +432,10 @@ void server::example_pipeline_driver(){
             for(int i = 1; i <= 20; ++i) {
                 z::sleep_ms(20);
                 
-                // Push data into driver. 
-                // Driver automatically schedules the Taskflow if it was idle.
+                /**
+                 * Push data into driver.
+                 * Driver automatically schedules the Taskflow if it was idle.
+                 */
                 while(!driver->submit(i)) {
                     // 队列满时的自旋等待策略
                     z::sleep_ms(1); // 或者 std::this_thread::yield();
@@ -438,8 +462,10 @@ void server::example_pipeline_mpsc() {
   // Taskflow definitions
   tf::Taskflow taskflow("MpscPipeline");
 
-  // 1. Create the driver wrapper
-  // We use int as the data type.
+  /**
+   * 1. Create the driver wrapper
+   * We use int as the data type.
+   */
   using Driver = z::ztf::pipeline_mpsc<int>;
   auto driver = std::make_shared<Driver>(_executor, taskflow, 1024);
 
@@ -480,8 +506,10 @@ void server::example_pipeline_mpsc() {
       for (int i = 1; i <= 20; ++i) {
         z::sleep_ms(20);
 
-        // Push data into driver.
-        // Driver automatically schedules the Taskflow if it was idle.
+        /**
+         * Push data into driver.
+         * Driver automatically schedules the Taskflow if it was idle.
+         */
         while (!driver->submit(i)) {
           std::this_thread::yield();
         }
@@ -536,26 +564,26 @@ static void base_example(tf::Executor &executor) {
   spd_inf("After adding subflow:{}; num_tasks:{}", taskflow.dump(),
           taskflow.num_tasks());
   executor.run(taskflow).wait();
-  /*
-  测试结果： taskflow 的图对象在第一次 dump 后就固定下来了，
-  后续即使添加了 subflow 任务，dump 出来的图对象也不会变化。
-  需要在添加子任务后再次 dump 才能看到完整的图对象
-  解决方法：在添加子任务后再次调用 dump 方法
-  */
+  /**
+   * 测试结果： taskflow 的图对象在第一次 dump 后就固定下来了，
+   * 后续即使添加了 subflow 任务，dump 出来的图对象也不会变化。
+   * 需要在添加子任务后再次 dump 才能看到完整的图对象
+   * 解决方法：在添加子任务后再次调用 dump 方法
+   */
   spd_inf("Run again subflow:{}; num_tasks:{}", taskflow.dump(),
           taskflow.num_tasks());
 
   taskflow.for_each_task(
       [](tf::Task t) { spd_inf("Visiting task: {}", t.name()); });
 
-  /*
-  只是解除了A和B的依赖关系，A仍然在C之前执行，D仍然在B和C之后执行
-  B仍然会被执行，而不是不执行B
-  需要重新设置依赖关系才能改变执行顺序
-  例如，如果想让B在A之后执行，可以使用 B.succeed(A);
-  这样B就会在A之后执行，而不受其他任务的影响
-  也可以使用 A.precede(B); 来实现同样的效果
-  */
+  /**
+   * 只是解除了A和B的依赖关系，A仍然在C之前执行，D仍然在B和C之后执行
+   * B仍然会被执行，而不是不执行B
+   * 需要重新设置依赖关系才能改变执行顺序
+   * 例如，如果想让B在A之后执行，可以使用 B.succeed(A);
+   * 这样B就会在A之后执行，而不受其他任务的影响
+   * 也可以使用 A.precede(B); 来实现同样的效果
+   */
   taskflow.remove_dependency(A, B);
   spd_inf("After removing dependency A->B: {}", taskflow.dump());
   tf::Future fu = executor.run(taskflow); // submit taskflow return future.
@@ -581,10 +609,12 @@ static void base_example(tf::Executor &executor) {
   spd_inf("Placeholder taskflow:\n{}", tf.dump());
 }
 
-// Demonstrates a safe pattern for per-run runtime data: for each invocation
-// create a small Taskflow that captures a `shared_ptr<tf_data>` by value.
-// This ensures `tf_data` stays alive until the tasks complete. Collect the
-// returned futures to observe completion and avoid data races.
+/**
+ * Demonstrates a safe pattern for per-run runtime data: for each invocation
+ * create a small Taskflow that captures a `shared_ptr<tf_data>` by value.
+ * This ensures `tf_data` stays alive until the tasks complete. Collect the
+ * returned futures to observe completion and avoid data races.
+ */
 static void data_driven_example(tf::Executor &executor) {
   std::vector<decltype(executor.run(std::declval<tf::Taskflow &>()))>
       futs; // hold futures
@@ -610,8 +640,10 @@ static void data_driven_example(tf::Executor &executor) {
     kept_taskflows.emplace_back(taskflow);
   }
 
-  // wait for all runs to complete (ensures all `data` are still alive until
-  // done)
+  /**
+   * wait for all runs to complete (ensures all `data` are still alive until
+   * done)
+   */
   for (auto &f : futs) {
     f.wait();
   }
@@ -638,12 +670,12 @@ static void task_example(tf::Executor &executor) {
   executor.run(taskflow).wait();
   spd_inf("task example{}", taskflow.dump());
 
-  /*
-   tf::Task is polymorphic.
-  Once created, you can assign a different task type to it using tf::Task::work.
-  For example, the code below creates a static task and then reworks it to a
-  subflow task:
-  */
+  /**
+   *  tf::Task is polymorphic.
+   * Once created, you can assign a different task type to it using tf::Task::work.
+   * For example, the code below creates a static task and then reworks it to a
+   * subflow task:
+   */
   task1
       .work([](tf::Subflow &sf) {
         tf::Task stask1 = sf.emplace([]() {});
@@ -757,10 +789,10 @@ static void task_example(tf::Executor &executor) {
             .name("parent_task");
     spd_inf("Iterate tasks in the subflow and print each subflow task.");
     executor.run(tf_1).wait(); // need run to initialize subflow
-    /*
-    要想访问子任务，1）必须在子任务函数中调用 sf.retain(true);
-    这样子任务才会被保留， 2）然后在运行 taskflow 之后，才能访问子任务
-    */
+    /**
+     * 要想访问子任务，1）必须在子任务函数中调用 sf.retain(true);
+     * 这样子任务才会被保留， 2）然后在运行 taskflow 之后，才能访问子任务
+     */
     task.for_each_subflow_task(
         [](tf::Task stask) { spd_inf("subflow task {}", stask.name()); });
   }
@@ -850,8 +882,10 @@ static void example_async(tf::Executor &executor) {
   spd_inf("===================================================================="
           "============");
   spd_inf("example async tasks...");
-  // create asynchronous tasks from the executor
-  // (using executor as a thread pool)
+  /**
+   * create asynchronous tasks from the executor
+   * (using executor as a thread pool)
+   */
   std::future<int> fu1 = executor.async([]() {
     spd_inf("async task returns 1");
     return 1;

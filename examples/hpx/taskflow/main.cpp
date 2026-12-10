@@ -52,16 +52,20 @@ void server::example_pipeline_async() {
 
   const size_t num_lines = 4;
 
-  // Simulate an external data queue
-  // Note: In a real app, these would be members of the class or passed in
-  // contexts
+  /**
+   * Simulate an external data queue
+   * Note: In a real app, these would be members of the class or passed in
+   * contexts
+   */
   std::queue<int> data_queue;
   std::mutex queue_mutex;
   std::condition_variable queue_cv;
   std::atomic<bool> stop_signal{false};
 
-  // Buffer to hold data processing in the pipeline
-  // Indexed by line number since each line handles one item at a time
+  /**
+   * Buffer to hold data processing in the pipeline
+   * Indexed by line number since each line handles one item at a time
+   */
   std::vector<int> line_data(num_lines, 0);
 
   // Producer thread simulating external async data source

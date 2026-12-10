@@ -81,14 +81,18 @@ void executor_example::inline_executor_example() {
   ex.add(std::bind(&S::m, &s, 8));
 
   auto ka = folly::getKeepAliveToken(&ex); // 产生命名 keep-alive
-  // ka.add([](auto&& keep){...} 编译错误！
-  // 原来的 ka 仍然可用
+  /**
+   * ka.add([](auto&& keep){...} 编译错误！
+   * 原来的 ka 仍然可用
+   */
   ka.copy().add([](auto &&keep) { spd_inf("keepAlive ex copy"); });
   // ka 不可用
   std::move(ka).add([](auto &&keep) {
-    // 这里的可调用接收 ExecutorKeepAlive，确保 executor 在此期间仍然有效
-    // 对 InlineExecutor 来说，这通常是 dummy keep-alive（无阻塞保障）
-    // do work...
+    /**
+     * 这里的可调用接收 ExecutorKeepAlive，确保 executor 在此期间仍然有效
+     * 对 InlineExecutor 来说，这通常是 dummy keep-alive（无阻塞保障）
+     * do work...
+     */
     spd_inf("keepAlive ex");
   });
 
@@ -98,9 +102,11 @@ void executor_example::inline_executor_example() {
 void executor_example::executor_future_example() {
   folly::InlineExecutor ex;
   folly::Promise<int> p;
-  // SemiFuture：不含（或不固定）执行器；适合库/API
-  // 返回，允许调用者选择执行上下文（用 .via(...)）。
-  // Future：通常已经设置了执行器（或约定的执行策略），续链会在该执行器上运行；更“完整/确定”。
+  /**
+   * SemiFuture：不含（或不固定）执行器；适合库/API
+   * 返回，允许调用者选择执行上下文（用 .via(...)）。
+   * Future：通常已经设置了执行器（或约定的执行策略），续链会在该执行器上运行；更“完整/确定”。
+   */
   auto sf = p.getSemiFuture();
 
   // 直接 inline 执行回调

@@ -76,8 +76,10 @@ public:
   int bind(const nng_sockaddr &local_address) noexcept;
   /// Starts the dialer.
   int start(int flags = NNG_FLAG_NONBLOCK) noexcept;
-  /// Starts the dialer asynchronously and reports the first connection result
-  /// through the AIO.
+  /**
+   * Starts the dialer asynchronously and reports the first connection result
+   * through the AIO.
+   */
   void start(aio &io, int flags = NNG_FLAG_NONBLOCK) noexcept;
 
 #pragma region Options
