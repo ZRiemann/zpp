@@ -2,7 +2,7 @@ file(GLOB_RECURSE SVR_SOURCES CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_
     "*.cpp" "*.c")
 
 # curl-backed sources require the zpp::curl module target.
-set(CURL_SOURCES test_libcurl.cpp test_zpp_curl.cpp)
+set(CURL_SOURCES test_libcurl.cpp test_zpp_curl.cpp test_openai_api.cpp)
 if(TARGET zpp::curl)
     find_package(CURL CONFIG REQUIRED)
 else()

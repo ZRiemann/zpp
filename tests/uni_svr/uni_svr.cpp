@@ -15,7 +15,8 @@ err_t uni_svr::run() {
   // z::test_timestamp_counter();
   // test_libcurl();
 #ifdef UNI_SVR_HAS_CURL
-  test_web();
+  // test_web();
+  test_openai_api();
 #endif
   return ERR_OK;
 }

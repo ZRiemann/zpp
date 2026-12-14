@@ -1,3 +1,4 @@
+#include <zpp/spdlog.h>
 #include <zpp/web/curl/global.h>
 #include <zpp/web/curl/version.h>
 
@@ -50,6 +51,13 @@ z::web::curl::version_info global::version_info() const {
       result.features.emplace_back(*feature);
     }
   }
+  std::string features;
+  for (auto &feature : result.features) {
+    features.append(feature);
+    features.append(",");
+  }
+  spd_trc("[curl:global] version_info():{}:{} features:{}", result.version,
+          result.tls_version.empty() ? "(none)" : result.tls_version, features);
   return result;
 }
 

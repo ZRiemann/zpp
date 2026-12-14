@@ -41,13 +41,13 @@ http::http() {
   spd_trc("[curl:http] http()");
 }
 
-http::~http() { spd_trc("[curl:http] ~http()"); }
+http::~http() noexcept { spd_trc("[curl:http] ~http()"); }
 
-std::error_code http::verbose(bool enabled) {
+std::error_code http::verbose(bool enabled) noexcept {
   return to_error_code(easy_.set_verbose(enabled));
 }
 
-std::error_code http::set_url(std::string_view url) {
+std::error_code http::set_url(std::string_view url) noexcept {
   if (url.empty() || url.find('\0') != std::string_view::npos) {
     return std::make_error_code(std::errc::invalid_argument);
   }
@@ -61,7 +61,9 @@ std::error_code http::set_url(std::string_view url) {
   }
 }
 
-std::error_code http::perform() { return to_error_code(easy_.perform()); }
+std::error_code http::perform() noexcept {
+  return to_error_code(easy_.perform());
+}
 
 std::size_t http::on_write(char *, std::size_t size, std::size_t count) {
   if (size != 0 && count > std::numeric_limits<std::size_t>::max() / size) {

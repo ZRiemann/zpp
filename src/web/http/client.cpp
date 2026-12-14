@@ -5,7 +5,7 @@
 USE_HTTP
 
 client::client() { spd_trc("[http:client] client()"); }
-client::~client() { spd_trc("[http:client] ~client()"); }
+client::~client() noexcept { spd_trc("[http:client] ~client()"); }
 
 std::error_code client::verbose(bool enabled) {
   spd_trc("[http:client] verbose({}):DUMMY", enabled);

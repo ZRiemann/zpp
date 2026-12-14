@@ -12,6 +12,15 @@ establish acceptance or deployment status.
 
 * Release History
 
+** v1.5.0 - 2026-12-14T04:40:20Z
+:PROPERTIES:
+:CUSTOM_ID: v1.5.0
+:END:
+- Add the standalone =zpp_sse= library to the default build with incremental parsing, encoding and optional copy metrics.
+- Keep borrowed =event_view= fields within the callback. Copy fields into an owning event for later use.
+- Add a movable cURL list owner. The HTTP adapter now reports write and progress callback exceptions as transfer errors.
+- Add SSE smoke and zero-copy tests, a benchmark and a manual OpenAI API example. No builds or tests ran during this commit.
+
 ** v1.4.0 - 2026-12-10T15:40:34Z
 :PROPERTIES:
 :CUSTOM_ID: v1.4.0

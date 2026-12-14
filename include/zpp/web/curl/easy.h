@@ -12,6 +12,8 @@
 
 NSB_CURL
 
+class slist;
+
 /**
  * Owns one libcurl easy handle for synchronous transfers.
  * @pre A global instance must outlive any initialized handle.
@@ -20,9 +22,12 @@ NSB_CURL
  * callbacks and observe the native lifetime of each borrowed resource.
  * @note On failure, a setter that applies multiple options may leave some
  * applied. Reconfigure or reset before performing another transfer.
+ * @note Calls returning CURLcode log success at trace level and failure at
+ * error level with the same argument formatting. URLs may appear in error logs.
  */
 class easy {
-public: // Handle lifecycle and transfer control
+public:
+#pragma region Handle lifecycle and transfer control
   /// Constructs an empty owner.
   easy() noexcept = default;
 
@@ -57,8 +62,8 @@ public: // Handle lifecycle and transfer control
    * share to use it as a cache for session ticket import and export.
    */
   [[nodiscard]] CURLcode set_share(CURLSH *share) noexcept;
-
-public: // HTTP request and response options
+#pragma endregion
+#pragma region HTTP request and response options
   /// Sets the URL for subsequent transfers.
   [[nodiscard]] CURLcode set_url(const char *url) noexcept;
 
@@ -80,6 +85,13 @@ public: // HTTP request and response options
 
   /// Borrows the request header list. Null detaches the current list.
   [[nodiscard]] CURLcode set_headers(curl_slist *headers) noexcept;
+
+  /// Borrows the list until detached, replaced, reset or handle cleanup.
+  /// Keep it alive and unchanged while borrowed. An empty list detaches.
+  [[nodiscard]] CURLcode set_headers(const slist &headers) noexcept;
+
+  /// Rejects temporary owners to prevent dangling header lists.
+  CURLcode set_headers(const slist &&) noexcept = delete;
 
   /// Sets the User-Agent header. Null or empty clears it.
   [[nodiscard]] CURLcode set_user_agent(const char *user_agent) noexcept;
@@ -107,8 +119,8 @@ public: // HTTP request and response options
 
   /// Sets the borrowed context for the HTTP request trailer callback.
   [[nodiscard]] CURLcode set_trailer_data(void *context) noexcept;
-
-public: // Transfer callbacks and diagnostics
+#pragma endregion
+#pragma region Transfer callbacks and diagnostics
   /// Sets the native upload callback. Null restores libcurl's default reader.
   [[nodiscard]] CURLcode set_read_callback(curl_read_callback fn) noexcept;
 
@@ -158,8 +170,8 @@ public: // Transfer callbacks and diagnostics
 
   /// Sets the borrowed context for the Debug callback.
   [[nodiscard]] CURLcode set_debug_data(void *context) noexcept;
-
-public: // Connection and proxy options
+#pragma endregion
+#pragma region Connection and proxy options
   /// Sets the Prerequisite callback (CURLOPT_PREREQFUNCTION).
   [[nodiscard]] CURLcode set_prereq_callback(curl_prereq_callback fn) noexcept;
 
@@ -200,8 +212,8 @@ public: // Connection and proxy options
 
   /// Sets the proxy bypass list. Empty clears all bypass rules.
   [[nodiscard]] CURLcode set_no_proxy(const char *hosts) noexcept;
-
-public: // Authentication and TLS
+#pragma endregion
+#pragma region Authentication and TLS
   /// Sets HTTP Basic credentials. Pass nullptr for both to clear them.
   [[nodiscard]] CURLcode set_http_basic_auth(const char *username,
                                              const char *password) noexcept;
@@ -235,8 +247,8 @@ public: // Authentication and TLS
   import_ssl_session(const char *session_key,
                      std::span<const unsigned char> hash,
                      std::span<const unsigned char> data) noexcept;
-
-public: // HSTS, SSH, RTSP and FTP options
+#pragma endregion
+#pragma region HSTS, SSH, RTSP and FTP options
   /// Sets the CURLHSTS_* bitmask (CURLOPT_HSTS_CTRL).
   [[nodiscard]] CURLcode set_hsts_control(long flags) noexcept;
 
@@ -308,8 +320,8 @@ public: // HSTS, SSH, RTSP and FTP options
 
   /// Sets the borrowed context for the FTP wildcard filename matching callback.
   [[nodiscard]] CURLcode set_fnmatch_data(void *context) noexcept;
-
-public: // Timeouts and transfer limits
+#pragma endregion
+#pragma region Timeouts and transfer limits
   /// Sets the connection timeout. Zero restores the libcurl default.
   [[nodiscard]] CURLcode
   set_connect_timeout(std::chrono::milliseconds timeout) noexcept;
@@ -323,8 +335,8 @@ public: // Timeouts and transfer limits
   [[nodiscard]] CURLcode
   set_low_speed_limit(long bytes_per_second,
                       std::chrono::seconds duration) noexcept;
-
-public: // Response and transfer info
+#pragma endregion
+#pragma region Response and transfer info
   /**
    * Reads the native response code. Queries leave the output untouched on
    * failure. Successful queries return libcurl's values, including defaults.
@@ -391,6 +403,7 @@ public: // Response and transfer info
 
   /// Reads the total transfer time in microseconds.
   [[nodiscard]] CURLcode total_time(std::int64_t &value) const noexcept;
+#pragma endregion
 
 private:
   CURL *h_{nullptr};

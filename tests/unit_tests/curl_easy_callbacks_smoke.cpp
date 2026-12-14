@@ -1,5 +1,6 @@
 #include <zpp/web/curl/easy.h>
 #include <zpp/web/curl/global.h>
+#include <zpp/web/curl/slist.h>
 
 #include <algorithm>
 #include <array>
@@ -264,9 +265,8 @@ void check_upload(const std::string &http) {
   std::string received;
   upload_stream upload{payload};
   unsigned trailers = 0;
-  const std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> headers{
-      curl_slist_append(nullptr, "Trailer: X-Checksum"), curl_slist_free_all};
-  require(headers != nullptr, "allocate Trailer header");
+  z::web::curl::slist headers;
+  require_ok(headers.append("Trailer: X-Checksum"), "append Trailer header");
   easy transfer;
   configure(transfer, http + "/redirect");
   record_body(transfer, received);
@@ -285,7 +285,7 @@ void check_upload(const std::string &http) {
   require_ok(transfer.set_upload_size(-1), "use chunked upload");
   require_ok(transfer.set_http_version(CURL_HTTP_VERSION_1_1),
              "select HTTP/1.1");
-  require_ok(transfer.set_headers(headers.get()), "declare request trailer");
+  require_ok(transfer.set_headers(headers), "declare request trailer");
   require_ok(transfer.set_trailer_callback(checksum_trailer),
              "set trailer callback");
   require_ok(transfer.set_trailer_data(&trailers), "set trailer context");

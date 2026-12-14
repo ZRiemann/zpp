@@ -1,12 +1,18 @@
+#include <zpp/spdlog.h>
 #include <zpp/web/curl/easy.h>
 #include <zpp/web/curl/global.h>
+
+#include <spdlog/sinks/ostream_sink.h>
 
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace {
 
@@ -45,6 +51,44 @@ void require_native_error(CURLcode code, CURLcode expected) {
                              std::to_string(static_cast<int>(code)) + ' ' +
                              curl_easy_strerror(code));
   }
+}
+
+void check_result_logging() {
+  std::ostringstream output;
+  auto sink = std::make_shared<spdlog::sinks::ostream_sink_st>(output);
+  auto logger = std::make_shared<spdlog::logger>("curl-test", sink);
+  logger->set_pattern("%l %v");
+  logger->set_level(spdlog::level::trace);
+  easy transfer;
+  g_spd_log.swap(logger);
+  const auto invalid = transfer.set_url("https://example.invalid/?id=42");
+  const auto initialized = transfer.init();
+  g_spd_log->set_level(spdlog::level::err);
+  const auto repeated = transfer.init();
+  const auto timeout = transfer.set_timeout(std::chrono::milliseconds{-1});
+  g_spd_log.swap(logger);
+
+  require_native_error(invalid, CURLE_BAD_FUNCTION_ARGUMENT);
+  require_ok(initialized, "logged init");
+  require_ok(repeated, "filtered init");
+  require_native_error(timeout, CURLE_BAD_FUNCTION_ARGUMENT);
+  std::istringstream records{output.str()};
+  auto expect_record = [&](const char *level, const char *call, CURLcode code) {
+    std::string line;
+    const auto message = std::string{"[curl:easy] "} + call + ":" +
+                         std::to_string(static_cast<int>(code)) + ":" +
+                         curl_easy_strerror(code);
+    require(std::getline(records, line) && line.starts_with(level) &&
+                line.find(message) != std::string::npos,
+            "Unexpected easy log level, arguments or result");
+  };
+  expect_record("error ", "set_url(https://example.invalid/?id=42)", invalid);
+#if SPDLOG_ACTIVE_LEVEL <= SPDLOG_LEVEL_TRACE
+  expect_record("trace ", "init()", initialized);
+#endif
+  expect_record("error ", "set_timeout(-1)", timeout);
+  require(records.peek() == std::char_traits<char>::eof(),
+          "Unexpected additional easy log record");
 }
 
 std::size_t append_chunk(char *data, std::size_t size, std::size_t count,
@@ -97,6 +141,7 @@ int main(int argc, char **argv) {
     const auto url = fixture_url(argv[1]);
     std::string body;
     const z::web::curl::global environment;
+    check_result_logging();
     easy transfer;
 
     long status = -1;

@@ -9,7 +9,8 @@ NSB_CURL
  * Adapts a libcurl easy handle to the synchronous HTTP client interface.
  * @pre A curl::global instance must outlive this client.
  * @note Serialize calls on the client. Callbacks run on the transfer thread
- * and must not reenter the client.
+ * and must not reenter the client. Exceptions from on_write() and
+ * on_progress() abort the transfer and are reported by perform() as errors.
  */
 class http : public z::web::http::client {
 public:
@@ -18,16 +19,16 @@ public:
   http();
 
   /// Releases the transfer handle.
-  ~http() override;
+  ~http() noexcept override;
 
   /// Enables or disables libcurl's verbose output for this handle.
-  std::error_code verbose(bool enabled) override;
+  std::error_code verbose(bool enabled) noexcept override;
 
   /// Copies the URL for subsequent transfers. Rejects empty input and NULs.
-  std::error_code set_url(std::string_view url) override;
+  std::error_code set_url(std::string_view url) noexcept override;
 
   /// Runs a synchronous transfer. HTTP error statuses are valid responses.
-  std::error_code perform() override;
+  std::error_code perform() noexcept override;
 
 public: // callbacks
   /// Consumes and logs the byte count without retaining the body.

@@ -6,6 +6,6 @@ NSB_HTTP
 class server {
 public:
   server();
-  virtual ~server();
+  virtual ~server() noexcept;
 };
 NSE_HTTP

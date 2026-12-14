@@ -58,7 +58,7 @@ public:
 
   /// Returns an owning snapshot of the linked libcurl runtime.
   /// Include <zpp/web/curl/version.h> for the result type.
-  [[nodiscard]] z::web::curl::version_info version_info() const;
+  z::web::curl::version_info version_info() const;
 
   global(const global &) = delete;
   global &operator=(const global &) = delete;

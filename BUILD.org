@@ -12,7 +12,7 @@ the plan names affected sibling outputs. Installations, data and shared caches s
 Host preparation and deployment are separate operations.
 
 The default build selects =zpp=, =zpp_nng=, =zpp_folly=, =zpp_hpx=,
-=zpp_http=, and =zpp_curl=. Install the shared dependencies, NNG, Folly, and HPX through Forge
+=zpp_http=, =zpp_curl=, and =zpp_sse=. Install the shared dependencies, NNG, Folly, and HPX through Forge
 before building the default set. Pass target names to select specific libraries
 or examples. The default =test= and =install= selections cover =zpp=, =zpp_nng=,
 =zpp_folly=, and =zpp_hpx=. =run= and =dev= require an explicit runnable target.
@@ -39,6 +39,86 @@ With the zpp logger set to =trace=, the HTTP client, server, and libcurl HTTP
 adapter log constructor and destructor calls as
 =[last-namespace:class-name] function-name(argument-values)=. For example,
 the client constructor logs =[http:client] client()=.
+
+* Server-sent events
+Build =zpp_sse= with =./zbuild.py build zpp_sse= or configure CMake with
+=-DZPP_BUILD_SSE_MODULE=ON=. Link =zpp::sse= within the same CMake tree
+and include =<zpp/web/sse/sse.h>=. The C++20 codec works independently
+of HTTP, libcurl and JSON. In a build tree with SSE and tests enabled,
+run the offline checks and optional Release benchmark with
+#+begin_src sh
+cmake --build . --target zpp_sse_smoke zpp_sse_zero_copy
+ctest -R '^zpp_sse_' --output-on-failure
+cmake --build . --target zpp_sse_benchmark
+./tests/unit_tests/zpp_sse_benchmark
+#+end_src
+
+Use one =z::web::sse::parser= per stream. Register a synchronous handler
+with =set_event_callback(fn, context)= and pass arbitrary UTF-8 fragments
+to =feed()=. Rebuild consumers and change the callback's first parameter
+from =const event &= to =const event_view &=. Its fields are borrowed
+only during that call and need not be null-terminated. Keep the input
+alive and unchanged until =feed()= returns. Keep the context alive until
+detached. Do not reenter the parser. Each blank line commits any pending
+ID and delivers an event only if a data field was present. A valid retry
+line updates the millisecond hint immediately. The application handles
+reconnection, HTTP errors and provider-specific data such as =[DONE]=.
+
+The decoder borrows each field independently. A single complete data
+line followed by a blank line in the same input can be delivered directly
+even when the event type came from an earlier input. Split lines, data
+joining and UTF-8 repair use owned storage as needed. To keep an event
+after the callback, copy its fields into an owning =event= during the call.
+Copying the view alone does not extend its lifetime.
+
+Default byte limits are 1 MiB per line, 4 MiB per assembled data field
+and 4 KiB per ID. Override them with =parser::limits=. Malformed UTF-8
+is decoded with replacement characters. A limit violation returns
+=ERR_OUT_OF_RANGE=. Callback failures propagate and stop consumption.
+After a failure or exception, call =reset()= before reuse. Catch exceptions
+inside C callbacks. At EOF, =finish()= discards unfinished input and keeps
+the committed ID and retry hint for reconnection. =reset()= clears both.
+
+=encoder::encode= appends a complete event. An empty ID omits the ID
+field. Use =encoder::reset_id= to clear an inherited ID. The encoder
+normalizes multiline data and comments to LF, rejects malformed UTF-8
+and prevents line breaks in event names and IDs. =encoder::comment=
+and =encoder::retry= append standalone control blocks.
+
+** Optional parser metrics
+#+begin_src cpp
+namespace sse = z::web::sse;
+sse::metrics stats;
+sse::parser decoder;
+decoder.set_metrics(&stats);
+// Register the event callback and feed the stream.
+decoder.set_metrics(nullptr);
+#+end_src
+
+The parser borrows the counters until detached or replaced. Serialize
+access with parser calls. Both =finish()= and =reset()= retain the binding
+and counts. Call =stats.reset()= to clear counts. To measure a whole stream,
+attach before its first input and read after its last input.
+
+Events count at the blank line before invoking the callback, including
+when the callback is absent or fails. Divide =zero_copy_events= or
+=zero_copy_data_events= by =events= for the whole-event or payload hit
+rate. Saving a nonempty explicit ID counts as a metadata copy. Inherited
+IDs are borrowed. Divide =zero_copy_payload_bytes= or =copied_payload_bytes=
+by =payload_bytes= for the borrowed byte fraction or copy amplification.
+Skip ratios with zero denominators. Copies count as data is staged or
+assembled, so they can include unfinished events. Split-line copies are
+attributed when the data field is recognized. Joining adds a separator to
+the final size but does not count it as copied input. Counters exclude
+container reallocations and consumer work.
+
+The isolated zero-copy test checks original payload addresses and counts
+ordinary C++ heap allocations during parsing. Its synthetic fixture uses
+the 26 curl write lengths from a DeepInfra response. For a local replay,
+pass the matching raw 9539-byte response body without log prefixes as the
+only argument to =zpp_sse_zero_copy=. The benchmark compares counters off
+and on, reports median time across five warmed rounds and separates first
+pass allocations from timed allocations. Its throughput uses wire bytes.
 
 * libcurl module
 The matching Forge =deps= profile provides =CURL::libcurl=. The module needs

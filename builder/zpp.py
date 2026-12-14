@@ -20,6 +20,7 @@ class ZppBuildArgs(CommonBuildArgs):
     build_folly_module: bool
     build_nng_module: bool
     build_http_module: bool
+    build_sse_module: bool
     build_curl_module: bool
     build_taskflow_module: bool
 
@@ -284,6 +285,7 @@ class ZppBuilder(CMakeProjectBuilder):
             f"-DZPP_BUILD_FOLLY_MODULE={cmake_bool(self.typed_args.build_folly_module)}",
             f"-DZPP_BUILD_NNG_MODULE={cmake_bool(self.typed_args.build_nng_module)}",
             f"-DZPP_BUILD_HTTP_MODULE={cmake_bool(self.typed_args.build_http_module)}",
+            f"-DZPP_BUILD_SSE_MODULE={cmake_bool(self.typed_args.build_sse_module)}",
             f"-DZPP_BUILD_CURL_MODULE={cmake_bool(self.typed_args.build_curl_module)}",
             f"-DZPP_BUILD_TASKFLOW_MODULE={cmake_bool(self.typed_args.build_taskflow_module)}",
             f"-DZPP_BUILD_HPX_MODULE={cmake_bool(self.typed_args.build_hpx_module)}",
@@ -343,7 +345,7 @@ def project(script_path: Path) -> Project:
         "zpp_taskflow": "taskflow",
     }
     libraries = ("zpp", "zpp_nng", "zpp_folly", "zpp_hpx")
-    web_libraries = ("zpp_http", "zpp_curl")
+    web_libraries = ("zpp_http", "zpp_curl", "zpp_sse")
     optional_libraries = (*libraries[1:], *web_libraries)
     default_targets = (*libraries, *web_libraries)
     runnable_targets = (*examples, "uni_svr")
@@ -364,6 +366,7 @@ def project(script_path: Path) -> Project:
             build_folly_module="folly" in modules,
             build_nng_module="nng" in modules,
             build_http_module=bool(modules & {"http", "curl"}),
+            build_sse_module="sse" in modules,
             build_curl_module="curl" in modules,
             build_taskflow_module="taskflow" in modules or "example_hpx_taskflow" in selected,
         )

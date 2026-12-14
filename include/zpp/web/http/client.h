@@ -8,7 +8,7 @@ NSB_HTTP
 class client {
 public:
   client();
-  virtual ~client();
+  virtual ~client() noexcept;
 
   virtual std::error_code verbose(bool enabled);
   virtual std::error_code set_url(std::string_view url);

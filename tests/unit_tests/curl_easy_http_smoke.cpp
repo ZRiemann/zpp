@@ -1,13 +1,13 @@
 #include <zpp/web/curl/easy.h>
 #include <zpp/web/curl/global.h>
 #include <zpp/web/curl/http.h>
+#include <zpp/web/curl/slist.h>
 
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <iostream>
 #include <limits>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -95,6 +95,9 @@ void check_http_adapter(const std::string &base) {
   constexpr std::string_view probe_path = "/probe";
   constexpr std::string_view probe_body = "GET|||";
   recording_http transfer;
+  static_assert(noexcept(transfer.verbose(false)));
+  static_assert(noexcept(transfer.set_url({})));
+  static_assert(noexcept(transfer.perform()));
   z::web::http::client &client = transfer;
   require(client.verbose(false) == std::error_code{}, "set adapter verbosity");
   {
@@ -208,10 +211,8 @@ void check_http(const std::string &base, const char *proxy) {
   std::string body;
   std::string headers;
   std::array<char, CURL_ERROR_SIZE> diagnostic{};
-  const std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)>
-      request_headers{curl_slist_append(nullptr, "X-Test: borrowed"),
-                      curl_slist_free_all};
-  require(request_headers != nullptr, "Could not allocate the request header");
+  z::web::curl::slist request_headers;
+  require_ok(request_headers.append("X-Test: borrowed"), "append header");
   const std::string payload{"a\0b\xff", 4};
   upload_cursor source{payload};
   easy transfer;
@@ -240,8 +241,7 @@ void check_http(const std::string &base, const char *proxy) {
     }
   };
 
-  require_ok(transfer.set_headers(request_headers.get()),
-             "set request headers");
+  require_ok(transfer.set_headers(request_headers), "set request headers");
   require_ok(transfer.set_user_agent("zpp-test"), "set user agent");
   require_ok(transfer.set_post_body_copy(std::string{payload}),
              "copy POST body");
