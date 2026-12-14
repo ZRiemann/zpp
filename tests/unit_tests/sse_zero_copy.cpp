@@ -1,9 +1,7 @@
-#include "sse_sample.h"
+#include "generator.h"
 #include <zpp/web/sse/sse.h>
 
-#include <fstream>
 #include <iostream>
-#include <iterator>
 #include <stdexcept>
 #include <string_view>
 
@@ -30,7 +28,7 @@ z::err_t verify(const event_view &ev, void *context) {
   return z::ERR_OK;
 }
 
-void replay(std::string_view body, bool enabled) {
+void replay(const sse_test::generator &body, bool enabled) {
   parser decoder;
   expected input;
   metrics stats;
@@ -38,19 +36,20 @@ void replay(std::string_view body, bool enabled) {
   if (enabled) {
     decoder.set_metrics(&stats);
   }
-  require(body.size() == 9539, "unexpected body length");
+  require(body.bytes() == 9539 && body.chunks() == 26,
+          "unexpected body length");
   const auto before = sse_test::allocations();
-  for (auto length : sse_test::chunks) {
-    const auto chunk = body.substr(0, length);
-    require(chunk.starts_with("data: ") && chunk.ends_with("\n\n"),
+  for (std::size_t i = 0; i < body.chunks(); ++i) {
+    const auto chunk = body.chunk(i);
+    require(chunk.size() >= 8 && chunk.starts_with("data: ") &&
+                chunk.ends_with("\n\n"),
             "unexpected chunk framing");
-    input.payload = chunk.substr(6, length - 8);
+    input.payload = chunk.substr(6, chunk.size() - 8);
     const auto calls = input.calls;
     require(decoder.feed(chunk) == z::ERR_OK && input.calls == calls + 1,
             "expected one callback per chunk");
-    body.remove_prefix(length);
   }
-  require(body.empty() && input.payload == "[DONE]" && input.calls == 26,
+  require(input.payload == "[DONE]" && input.calls == 26,
           "unexpected final event");
   require(sse_test::allocations() == before, "heap allocation during replay");
   if (enabled) {
@@ -68,15 +67,12 @@ void replay(std::string_view body, bool enabled) {
 
 int main(int argc, char **argv) {
   try {
-    std::string body;
-    if (argc == 1) {
-      body = sse_test::sample();
-    } else {
-      // An optional local, raw SSE body with the same verified chunk lengths.
-      std::ifstream file(argv[1], std::ios::binary);
-      require(argc == 2 && file.is_open(), "expected a raw response body");
-      body.assign(std::istreambuf_iterator<char>(file), {});
-    }
+    require(argc <= 2, "expected a raw response body");
+    auto spec = sse_test::load_scenario(sse_test::fs::path(SSE_DATA_DIR) /
+                                        "deepinfra-sse-ideal.txt");
+    if (argc == 2)
+      spec.source = argv[1];
+    const sse_test::generator body(spec);
     replay(body, false);
     replay(body, true);
     std::cout << "26 borrowed callbacks, 9331 payload bytes, 0 allocations "

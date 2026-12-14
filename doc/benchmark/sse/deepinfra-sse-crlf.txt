@@ -1,0 +1,12 @@
+name = deepinfra-crlf
+mode = whole
+source = data/deepinfra-sse-1.txt
+eol = crlf
+expected_zero_copy_events = 26
+expected_zero_copy_data_events = 26
+expected_copied_payload_bytes = 0
+expected_allocations = 0
+expected_bytes = 9591
+expected_events = 26
+expected_payload_bytes = 9331
+expected_digest = 68786564b9d6f0fa

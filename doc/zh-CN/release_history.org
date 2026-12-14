@@ -10,6 +10,15 @@ committer time，通常取根目录 =VERSION= 首次引入该版本的提交时�
 
 * 发布历史
 
+** v1.6.0 - 2026-12-14T05:31:40Z
+:PROPERTIES:
+:CUSTOM_ID: v1.6.0
+:END:
+- SSE 基准程序支持离线回放 27 个场景，使用脱敏的 DeepInfra 样本，无需访问原始日志或网络服务。
+- 四组混合场景使用相同的 100 个事件，分别按 100%、99%、95% 和 50% 的完整事件比例分块。
+- 支持按场景校验事件摘要、零拷贝和内存分配，导出 CSV 并与历史结果对比。基准程序移至构建目录下的 =tests/benchmark/sse/=。
+- Release、Debug 和 ASan/UBSan 下的三项 SSE 测试均通过。已运行全部 Release 场景和历史对比，未执行全项目构建。
+
 ** v1.5.0 - 2026-12-14T04:40:20Z
 :PROPERTIES:
 :CUSTOM_ID: v1.5.0

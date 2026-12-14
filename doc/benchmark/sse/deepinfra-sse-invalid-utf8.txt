@@ -1,0 +1,9 @@
+name = deepinfra-invalid-utf8
+mode = whole
+source = data/deepinfra-utf8.txt
+invalid_offset = 6
+expected_utf8_repairs = 1
+expected_bytes = 19
+expected_events = 1
+expected_payload_bytes = 13
+expected_digest = 3235e0c4493344c1

@@ -1,0 +1,8 @@
+name = deepinfra-fragmented-64
+mode = fixed
+source = data/deepinfra-sse-1.txt
+chunk_size = 64
+expected_bytes = 9539
+expected_events = 26
+expected_payload_bytes = 9331
+expected_digest = 68786564b9d6f0fa

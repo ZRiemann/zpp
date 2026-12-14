@@ -1,0 +1,10 @@
+name = deepinfra-bytewise
+mode = fixed
+source = data/deepinfra-sse-1.txt
+chunk_size = 1
+expected_zero_copy_events = 0
+expected_copied_payload_bytes = 18662
+expected_bytes = 9539
+expected_events = 26
+expected_payload_bytes = 9331
+expected_digest = 68786564b9d6f0fa

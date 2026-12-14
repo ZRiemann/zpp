@@ -1,0 +1,12 @@
+id: 7
+
+retry: 1500
+event: delta
+data: A
+
+data: B
+
+id:
+
+data: C
+

@@ -1,0 +1,145 @@
+#+TITLE: Offline SSE benchmarks
+
+* Build and run
+
+Use a C++20 compiler and the Forge package configuration described in
+[[file:../../../BUILD.org][BUILD.org]]. From the repository root, adjust the two Forge paths if needed.
+These targets do not contact a service or read a private log.
+
+#+begin_src sh
+tree=build/sse-release
+cmake -S . -B "$tree" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DZETA_CMAKE_UTIL_DIR="$HOME/git/zeta_forge/cmake_util" \
+  -DZETA_DEPS_CMAKE_DIR="$HOME/.local/lib/cmake/zeta_deps/Release" \
+  -DCMAKE_PREFIX_PATH="$HOME/.local" -DZPP_BUILD_SSE_MODULE=ON \
+  -DZPP_BUILD_TESTS=ON -DZPP_BUILD_EXAMPLES=OFF
+cmake --build "$tree" --target zpp_sse_smoke zpp_sse_zero_copy \
+  zpp_sse_scenarios zpp_sse_benchmark
+ctest --test-dir "$tree" -R '^zpp_sse_' --output-on-failure
+bench="$tree/tests/benchmark/sse/zpp_sse_benchmark"
+"$bench" --list
+"$bench" --verify
+"$bench" --scenario ideal --rounds 10
+"$bench" --input doc/benchmark/sse/deepinfra-sse-ideal.txt
+mkdir -p build/benchmark/sse
+"$bench" --output build/benchmark/sse/baseline.csv
+#+end_src
+
+Rebuild the benchmark after a parser change. Save the next run separately.
+
+#+begin_src sh
+cmake --build "$tree" --target zpp_sse_benchmark
+"$bench" --compare build/benchmark/sse/baseline.csv \
+  --output build/benchmark/sse/current.csv
+#+end_src
+
+CMake embeds this source directory's absolute path. The executable can run
+from any working directory while the checkout remains in place. Use =--input=
+for an alternate descriptor. Discovery sorts the top-level .txt files by
+name. Select an exact name or a unique hyphen-delimited suffix. For example,
+use =payload-64= to distinguish it from =fragmented-64=.
+
+* Corpus and independent expectations
+
+The DeepInfra fixture retains 25 JSON records and a final =[DONE]= record.
+It preserves all 26 observed curl write lengths (9539 wire bytes, 9331
+payload bytes, 842 non-ASCII bytes). JSON keys and value types are retained.
+String values were replaced with fixed characters of equal UTF-8 width and
+numeric values masked. Only sanitized event data belongs in this directory.
+Git treats files under =data/= as binary to preserve every line ending.
+Use the zero-copy executable's optional raw-body argument for a local
+response with the identical framing and chunk lengths.
+
+All prepared streams have independent expected counts and event digests.
+The digest starts at the FNV-1a 64-bit offset 14695981039346656037. For each
+callback in order, encode type, data and effective ID, each prefixed with its
+unsigned 64-bit little-endian byte length. For each byte, XOR into the
+accumulator then multiply by 1099511628211 modulo 2^64. Store the final
+value in hexadecimal. An empty event stream uses the unchanged offset.
+This is a regression fingerprint, not an authentication mechanism.
+
+* Add a scenario
+
+Copy a top-level descriptor, give it a unique =name= and edit its settings.
+Use decimal integers except for =expected_digest=. Blank lines and full-line
+# comments are allowed. Source paths are relative to the descriptor.
+Reuse expectations when only the delivery boundaries change, except for
+copy, allocation and fragmentation counts. Derive changed content expectations
+from known event fields independently of the parser under test.
+
+#+begin_example
+name = example-fixed-32
+source = data/deepinfra-sse-1.txt
+mode = fixed
+chunk_size = 32
+expected_bytes = 9539
+expected_events = 26
+expected_payload_bytes = 9331
+expected_digest = 68786564b9d6f0fa
+#+end_example
+
+Choose one source, either =source= for a raw byte file or =payload_size=
+for a single JSON delta padded with ASCII x to that payload length. The
+generated payload must fit a default parser line. For LF input the optional
+=eol= transform accepts =cr=, =crlf= or =mixed-eol= (cycles LF, CR, CRLF).
+=invalid_offset= replaces one byte with 0xff at a zero-based position
+after conversion, before chunking.
+
+| mode     | settings and delivery |
+|----------+-----------------------|
+| whole    | Deliver one block. |
+| explicit | =chunks= lists positive comma-separated sizes covering every byte. |
+| fixed    | =chunk_size= bytes, truncating the final block. |
+| random   | =seed= initializes std::mt19937. Use min + draw % (max - min + 1) with =min_chunk_size= and =max_chunk_size=, then clip to the remainder. |
+| mixed    | Cycle complete single-line LF records to 100 events. =whole_percent= sets the unsplit count. |
+
+Mixed input requires =data: = followed by at least two payload bytes and
+two LF bytes per record. With K cuts, split record i (one-based) whenever
+floor(i K / 100) increases. Split halfway through its payload bytes.
+The sentinel is an ordinary event. A split may fall inside a UTF-8 sequence.
+
+Use =mixed-100= as the unfragmented control for =mixed-99=, =mixed-95= and
+=mixed-50=. All four replay the same 100 events in the same order (36960
+wire bytes, 36160 payload bytes), in 100, 101, 105 and 150 feeds respectively.
+The separate =ideal= fixture preserves the original 26-event capture.
+
+#+begin_src sh
+for percent in 100 99 95 50; do
+  "$bench" --scenario "mixed-$percent" --rounds 21
+done
+#+end_src
+
+Optional expectations include =expected_allocations= for a fresh parser,
+=expected_chunk_digest= (the same hexadecimal digest over length-prefixed
+wire chunks), =expected_retry_ms= and =expected_= followed by any of =zero_copy_events=,
+=zero_copy_data_events=, =zero_copy_payload_bytes=, =copied_payload_bytes=,
+=fragmented_lines=, =fragmented_events=, =multiline_events= or =utf8_repairs=.
+The tests check stable and overwritten input buffers, callback digests and
+metrics. The separate zero-copy test also checks actual payload addresses.
+
+* Interpret results
+
+The benchmark verifies each scenario before measurement. For each metrics
+mode it counts cold allocations, warms once more and runs five rounds by
+default. Each round processes at least 4 MiB. Each replay includes feed,
+a minimal checksum callback and reset to isolate streams. Loading, input
+construction, digest validation and output are outside the timed region.
+Allocations count ordinary C++ new and new[] calls in the test process.
+
+CSV schema =sse-v1= emits one row per scenario and metrics mode. The build
+records Git HEAD and working tree state when the benchmark is built. CPU
+uses the Linux model name or the target architecture as fallback.
+=timed_bytes=, =timed_events=, =checksum= and =warm_allocs= cover all timed
+rounds. Rates use median round duration and wire bytes. =overhead_pct= is
+the on/off latency change. The event and copy counters in both rows describe
+one separate verified replay with metrics enabled. Hit rates are fractions.
+Undefined ratios use =N/A=. The copy amplification can exceed one.
+
+Comparison matches scenario and metrics mode. The dataset fingerprint
+includes every chunk's length and bytes. The config fingerprint covers the
+descriptor bytes including comments. Changed fingerprints are incomparable.
+A differing compiler, build type or CPU generates a warning. Positive ns/event
+changes indicate slower processing. For zero-event inputs comparison uses
+MiB/s, where a decrease indicates slower processing. Timing warnings do not
+fail a run. Validation failures return nonzero and suppress CSV publication.
+Keep benchmark results in the ignored build tree.

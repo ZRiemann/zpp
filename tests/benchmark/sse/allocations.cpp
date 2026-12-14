@@ -1,4 +1,4 @@
-#include "sse_sample.h"
+#include "scenario.h"
 
 #include <atomic>
 #include <cstdlib>

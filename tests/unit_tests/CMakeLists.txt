@@ -75,13 +75,6 @@ if(TARGET zpp::sse)
     add_executable(zpp_sse_smoke sse_smoke.cpp)
     target_link_libraries(zpp_sse_smoke PRIVATE zpp::sse)
     add_test(NAME zpp_sse_smoke COMMAND zpp_sse_smoke)
-
-    add_executable(zpp_sse_zero_copy sse_zero_copy.cpp sse_allocations.cpp)
-    target_link_libraries(zpp_sse_zero_copy PRIVATE zpp::sse)
-    add_test(NAME zpp_sse_zero_copy COMMAND zpp_sse_zero_copy)
-
-    add_executable(zpp_sse_benchmark EXCLUDE_FROM_ALL sse_benchmark.cpp sse_allocations.cpp)
-    target_link_libraries(zpp_sse_benchmark PRIVATE zpp::sse)
 endif()
 
 if(TARGET zpp::curl)

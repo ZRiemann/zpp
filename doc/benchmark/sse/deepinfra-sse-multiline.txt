@@ -1,0 +1,9 @@
+name = deepinfra-multiline
+mode = whole
+source = data/deepinfra-multiline.txt
+expected_multiline_events = 1
+expected_copied_payload_bytes = 11
+expected_bytes = 33
+expected_events = 2
+expected_payload_bytes = 12
+expected_digest = 086ad7d0ea62063d

@@ -1,0 +1,3 @@
+#pragma once
+#define SSE_REVISION "@revision@"
+#define SSE_STATE "@state@"

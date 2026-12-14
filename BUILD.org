@@ -47,10 +47,11 @@ and include =<zpp/web/sse/sse.h>=. The C++20 codec works independently
 of HTTP, libcurl and JSON. In a build tree with SSE and tests enabled,
 run the offline checks and optional Release benchmark with
 #+begin_src sh
-cmake --build . --target zpp_sse_smoke zpp_sse_zero_copy
+cmake --build . --target zpp_sse_smoke zpp_sse_zero_copy zpp_sse_scenarios
 ctest -R '^zpp_sse_' --output-on-failure
 cmake --build . --target zpp_sse_benchmark
-./tests/unit_tests/zpp_sse_benchmark
+./tests/benchmark/sse/zpp_sse_benchmark --verify
+./tests/benchmark/sse/zpp_sse_benchmark --output baseline.csv
 #+end_src
 
 Use one =z::web::sse::parser= per stream. Register a synchronous handler
@@ -113,12 +114,14 @@ the final size but does not count it as copied input. Counters exclude
 container reallocations and consumer work.
 
 The isolated zero-copy test checks original payload addresses and counts
-ordinary C++ heap allocations during parsing. Its synthetic fixture uses
-the 26 curl write lengths from a DeepInfra response. For a local replay,
+ordinary C++ heap allocations during parsing. Its sanitized fixture preserves
+the UTF-8 widths and 26 curl write lengths of a DeepInfra response. For a local replay,
 pass the matching raw 9539-byte response body without log prefixes as the
 only argument to =zpp_sse_zero_copy=. The benchmark compares counters off
 and on, reports median time across five warmed rounds and separates first
 pass allocations from timed allocations. Its throughput uses wire bytes.
+See [[file:doc/benchmark/sse/README.org][SSE benchmark scenarios and comparisons]] for dataset format, standalone
+verification and CSV comparison commands.
 
 * libcurl module
 The matching Forge =deps= profile provides =CURL::libcurl=. The module needs

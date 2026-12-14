@@ -1,0 +1,9 @@
+name = deepinfra-payload-524288
+mode = whole
+payload_size = 524288
+expected_zero_copy_events = 1
+expected_allocations = 0
+expected_bytes = 524296
+expected_events = 1
+expected_payload_bytes = 524288
+expected_digest = eb06c44d2f7b8a1d

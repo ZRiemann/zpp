@@ -1,0 +1,8 @@
+name = deepinfra-metadata
+mode = whole
+source = data/deepinfra-control.txt
+expected_retry_ms = 1500
+expected_bytes = 64
+expected_events = 3
+expected_payload_bytes = 3
+expected_digest = 3938ac4213597fc7

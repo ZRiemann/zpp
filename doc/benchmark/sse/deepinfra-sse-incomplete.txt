@@ -1,0 +1,7 @@
+name = deepinfra-incomplete
+mode = whole
+source = data/deepinfra-incomplete.txt
+expected_bytes = 46
+expected_events = 1
+expected_payload_bytes = 2
+expected_digest = 815fe2c63de93ce5

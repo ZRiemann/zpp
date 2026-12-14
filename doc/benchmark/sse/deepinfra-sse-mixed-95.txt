@@ -1,0 +1,11 @@
+name = deepinfra-mixed-95
+mode = mixed
+source = data/deepinfra-sse-1.txt
+whole_percent = 95
+expected_zero_copy_events = 95
+expected_zero_copy_data_events = 95
+expected_fragmented_events = 5
+expected_bytes = 36960
+expected_events = 100
+expected_payload_bytes = 36160
+expected_digest = 421418e4d46e5728

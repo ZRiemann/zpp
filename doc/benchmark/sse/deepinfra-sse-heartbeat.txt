@@ -1,0 +1,8 @@
+name = deepinfra-heartbeat
+mode = whole
+source = data/deepinfra-heartbeat.txt
+expected_allocations = 0
+expected_bytes = 17
+expected_events = 0
+expected_payload_bytes = 0
+expected_digest = cbf29ce484222325

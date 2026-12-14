@@ -1,0 +1,9 @@
+name = deepinfra-utf8
+mode = fixed
+source = data/deepinfra-utf8.txt
+chunk_size = 2
+expected_fragmented_lines = 1
+expected_bytes = 19
+expected_events = 1
+expected_payload_bytes = 11
+expected_digest = d2699a2163aa78f5
